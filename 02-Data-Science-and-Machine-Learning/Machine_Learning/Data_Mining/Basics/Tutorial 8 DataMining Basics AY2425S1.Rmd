@@ -1,0 +1,635 @@
+---
+date: "Due on 28 Oct 2024, 9:00 AM"
+output: html_document
+editor_options: 
+  markdown: 
+    wrap: 72
+---
+
+## Submission Instructions
+
+-   Select `output: html_document`.
+-   Include all code chunks, so include `echo=TRUE` in all chunks.
+-   Replace the placeholder text, "Type your answer here.", with your
+    own.
+-   Submit *only* the required question for grading (Part 2:
+    Submission). You can delete everything else for that submission.
+    Remember to include any `library('package_name')` statements that
+    you'll need to run your code and future reproduction.
+-   Rename your R Markdown file `T[X]_[MatricNumber].rmd`, and the
+    output will automatically be `T[X]_[MatricNumber].html`.
+-   Submit your both R Markdown file (.rmd) and HTML (.html) to Luminus
+    Submission Folder). We shall do the same for practical exam.
+-   **It is important to be able to code and produce your Rmarkdown
+    output file *independently*.** You are responsible for de-bugging
+    and programming in the practical exam.
+
+```{r load-libraries, echo=TRUE, warning = FALSE, message = FALSE}
+# load required packages
+library(dplyr)
+library(tidyr)
+library(car) # for linearHypothesis()
+library(psych) # for pairs.panels()
+library(factoextra) # for fviz_cluster()
+library(ggplot2)
+
+```
+
+## Part One: Lab Session Completion and Discussion
+
+### Question 1
+
+-   Dataset required: `whiskies.csv`
+
+This will be an exploratory question using k-means clustering to examine
+a dataset of Whiskey Taste Indicators. The dataset can be obtained from
+<https://outreach.mathstat.strath.ac.uk/outreach/nessie/nessie_whisky.html>.
+
+It consists of 86 (Single-Malt) Whiskies that are rated from 0-4 on 12
+different taste categories: `Body`, `Sweetness`, `Smoky`, `Medicinal`,
+`Tobacco`, `Honey`, `Spicy`, `Winey`, `Nutty`, `Malty`, `Fruity`,
+`Floral`.
+
+Here's what the dataset looks like:
+
+```{r q1-read-in-dataset, echo=TRUE, fig.width=10}
+wh = read.csv('whiskies.csv', header=T)
+
+# Selecting out the independent variables "X".
+whX <- wh %>% select(c("Body", "Sweetness", "Smoky", "Medicinal", "Tobacco", "Honey", "Spicy", "Winey", "Nutty", "Malty", "Fruity", "Floral"))
+
+# using pairs.panel() to look at the data
+pairs.panels(whX, lm=T)
+```
+
+The main purpose of this question is to try clustering a real dataset,
+and try to interpret the clusters via looking at the cluster centers (in
+the dimensions of the independent variables), and generating "profiles"
+for each cluster.
+
+Q1(a)
+
+Let's try clustering the different whiskies based on their taste
+profile. First, let's use the Elbow method to pick the best number of
+clusters.
+
+Using the code discussed in online learning p.17, calculate the
+Within-Cluster Sum of Squares from k=2 to k=20 clusters using `whX`, and
+plot the Within-Cluster Sum of Squares against number of clusters.
+
+*Note*, normally if the variables are on very different scales, we
+should standardize the variables (to have mean 0 and sd 1). But in this
+case, all the variables are on the same scale; they're all 0-4. So even
+if they may have different means and SDs, it's ok to NOT scale the
+variables. Just run kmeans on `whX`.
+
+**Type your answer here.**
+
+```{r, q1a-elbow-plot, echo=TRUE}
+
+set.seed(1)
+wss <- rep(NA, 20)
+for(k in c(2:20)) {
+  wss[k] = kmeans(whX, k, nstart=10)$tot.withinss
+}
+plot(wss, type="b",xlab="Number of clusters", ylab="Total within-cluster sum of squares")
+
+```
+
+Q1(b)
+
+From the plot, it does not seem like there is a clear Elbow. The
+Within-Cluster Sum of Squares seem to keep decreasing, and there doesn't
+seem to be a clear stopping point. This may happen in real datasets (and
+this is a real dataset), so we may have to use our own judgment to
+decide on the number of clusters.
+
+Ok, let's say our local business partner applies his expert intuition,
+and tells us that `k=3` seems a good starting point.
+
+Because the output of k-means depends upon the random initialization, we
+need to set the seed of the random number generator, so that all of us
+(students+TAs+instructors) can get the same results.
+
+**Run the following code the line before your k-means code.**
+
+```         
+set.seed(1)
+... = kmeans(...)
+```
+
+Then use the `fviz_cluster()` function from the `factoextra` package to
+plot the results of this clustering.
+
+What do you notice from the graph? Discuss this with your TA and fellow
+students. (Recall that the graph dimensions will be along the top two
+principal components.)
+
+**Type your answer here.**
+
+```{r q1b-viz, echo=T}
+
+set.seed(1)
+
+kmeans_result <- kmeans(whX, 3, nstart=10)
+
+fviz_cluster(kmeans_result, data = whX)
+
+# Cluster 1 scores higher on dimension 1 compared to cluster 2 and 3.
+# Cluster 3 scores higher on dimension 2 compared to cluster 1 and 2.
+
+
+# From the earlier plot, it does not seem like there
+#  is a clear Elbow.The Within-Cluster Sum of
+#  Squares seems to keep decreasing, and there
+#  doesn’t seem to be a clear stopping point.
+#  This may happen in real datasets so we may 
+# have to use our own judgment to decide on
+#  the number of clusters.
+#  Total wss will always decrease as more 
+# clusters are used, but at a certain point 
+# allowing more clusters doesn’t lead to much 
+# improvement in wss.
+
+# There seems to be three clearly separated clusters:
+#  One (In the graph above, Cluster 1 in red) that’s much higher on Principal
+#  Component 1 (PC1) than the rest (i.e., on the right of the graph).
+#  The other two (Clusters 2,and 3 in green n blue) are on the left side of the
+#  graph, but they are separated by Principal Component 2 (PC2), such that Cluster
+#  3 is higher on PC2 and Cluster 2 is lower on Principal Component 2 (PC2)
+
+```
+
+Q1(c)
+
+Ok, let's use `<kmeans_object_name> $center` (where
+`<kmeans_object_name>` is the name of the kmeans model you fit above) to
+extract the **centers** of the 3 clusters.
+
+Try to interpret the clusters. I'll provide you with one observation,
+please generate at least four more.
+
+-   I notice that Cluster 1 has the highest Body compared to Clusters 2
+    and 3.
+
+After generating several of these observations, try to summarize your
+observations into a Taste Profile for each Cluster. FOR EXAMPLE, is
+Cluster 1 high in Smoky, Tobacco-y, Spicyness?
+
+If your client really likes very rich, Smoky, Medicinal Whiskies, which
+cluster would you recommend to him? (e.g., if this were a real client,
+you could go back and look at the Distilleries in `wh` and generate a
+list of those in the same cluster.)
+
+**Type your answer here.**
+
+```{r q1c-centers, echo=TRUE}
+
+kmeans_result$center
+
+# Cluster 1 has the higher smoky compared to clusters 2 and 3
+# Cluster 3 has the higher spicy compared to clusters 1 and 2
+# Cluster 3 has the higher honey compared to clusters 1 and 2
+# Cluster 2 has the higher floral compared to clusters 1 and 3
+
+# Cluster 1 is high in body and smoky
+# Cluster 2 is high in floral
+# Cluster 3 is high in honey and spicy
+
+# I would recommend the client cluster 1 as it scores the highest in body, smoky and medicinal compared to clusters 2 and 3.
+
+ # Cluster 1 will be fuller bodied, less sweet, more smoky, more medicinal, more
+ # tobacco, less honey, less fruity and less floral than the rest. This is probably what
+ # Principal Component 1 (PC1) is picking up on (what we saw in Q1b).
+ # Cluster 2 and 3 are relatively more similar to each other, but compared to Cluster 3,
+ # Cluster 2 has: less body, less honey, less “winey” and nutty tastes.
+
+```
+
+### Question 2
+
+Dataset required: `Arrests.csv`
+
+In this question, you will practice reading a dataset, performing
+Principal Component Analysis (PCA), examining the results, and using
+principal components in regression modeling.
+
+Q2a) Load the Dataset and read the Arrests.csv file into a dataframe
+called df. Use head() and names() functions to inspect the first few
+rows and column names of the dataset.
+
+What are the names of the columns in the dataset?
+
+Extract the columns Murder, Assault, UrbanPop, and Rape into a new
+dataframe called USArrests.
+
+**Type your answer here.**
+
+```{r, q2a-load dataset, echo=TRUE}
+
+df = read.csv('Arrests.csv')
+
+head(df)
+names(df)
+
+# The names of the dataset are:
+# [1] "State"          "Murder"         "Assault"       
+# [4] "UrbanPop"       "Rape"           "GDP.in.dollars"
+# [7] "Urban"
+
+USArrests <- df %>% select(Murder, Assault, UrbanPop, Rape)
+
+```
+
+Q2b) Let's take a quick look at the column means and variance of the
+data. Compute the mean and standard deviation of each feature in
+USArrests using the apply() function.
+
+We can use the apply() function to apply a function - in this case, the
+mean() function - to each row or column of the data set. What are the
+means and standard deviations of the features?
+
+Comment on any differences in scale. Standardize the variables to have a
+mean of zero and a standard deviation of one.
+
+Why is it important to center and scale the data before performing PCA?
+
+**Type your answer here.**
+
+```{r, q2b, echo=TRUE}
+
+apply(USArrests,2,mean)
+apply(USArrests,2,var)
+
+# Assault and urban population have a much larger scale as compared to murder and rape for both mean and standard deviation.
+
+USArrests_scaled <- scale(USArrests)
+
+```
+
+Q2c) Perform PCA with centering and scaling. In order to center and
+standardize the variables we could also add center = TRUE and scale =
+TRUE to the function call prcomp(). The output from `prcomp()`, a prcomp
+object, contains a number of useful quantities.
+
+View the summary of the PCA results.
+
+-   What percentage of variance is explained by the first two principal
+    components?
+
+Create a biplot and scree plot to visualize the results.
+
+-   What do the biplot and scree plot reveal about the principal
+    components?
+
+**Type your answer here.**
+
+```{r, q2c, echo=TRUE, fig.width = 15}
+
+pr.out <- prcomp(~Murder + Assault + UrbanPop + Rape, data = USArrests, center = TRUE, scale = TRUE)
+
+names(pr.out)
+summary(pr.out)
+
+biplot(pr.out, scale = 0, xlabs=df$State)
+
+#  PC1: The 1st principal component roughly 
+# corresponds to a measure of overall rates of 
+# serious crimes
+
+#  PC2: The 2nd principal component roughly 
+# corresponds to the level of urbanization of the 
+# state
+
+#  Orientation of the vector: When a vector is parallel to a 
+# principal component axis, it means that the vector's 
+# direction closely follows that axis. This indicates that the 
+# vector contributes significantly to that particular principal 
+# component
+
+#  Observations: 
+# States with large negative scores on PC1, such as 
+# Florida, Nevada and California have high crime 
+# rates, while states like South Dakota ,with positive 
+# scores on PC1, have low crime rates 
+
+# California has a high score on the 2nd component 
+# (PC2), indicating a high level of  urbanization,
+#  While the opposite is true for states like 
+# Mississippi
+
+# 86.75% of variance is explained by the first 2 principal components
+
+fviz_eig(pr.out)
+
+#  PC1: The 1st principal component roughly 
+# corresponds to a measure of overall rates of 
+# serious crimes
+
+#  PC2: The 2nd principal component roughly 
+# corresponds to the level of urbanization of the 
+# state
+
+#  Orientation of the vector: When a vector is parallel to a 
+# principal component axis, it means that the vector's 
+# direction closely follows that axis. This indicates that the 
+# vector contributes significantly to that particular principal 
+# component
+
+#  Observations: 
+# States with large negative scores on PC1, such as 
+# Florida, Nevada and California have high crime 
+# rates, while states like South Dakota ,with positive 
+# scores on PC1, have low crime rates 
+
+# California has a high score on the 2nd component 
+# (PC2), indicating a high level of  urbanization,
+#  While the opposite is true for states like 
+# Mississippi
+
+# PC1: The 1st principal component explains about 
+# 62.01% of the proportion of variance
+
+#  PC2: The 2nd principal component explains about 
+# 24.74% of the proportion of variance
+
+#  PC3 and PC4: explains about 8.91% and 4.34% 
+# of the proportion of variance
+
+```
+
+Q2d) Loading vectors defines a direction in feature space along which
+the data vary the most.
+
+First, use the pr.out\$rotation to view the loadings for all principal
+components. Then, extract and inspect the loadings for the first two
+principal components (PC1 and PC2).
+
+-   Provide an example with the formula for PC1.
+
+Next, access and view the principal component scores. Add the first two
+principal component scores as new columns to the USArrests dataframe.
+
+How can you use the principal component scores for further regression
+modeling?
+
+**Type your answer here.**
+
+```{r, q2d, echo=TRUE, fig.width = 15}
+
+pr.out$rotation
+
+rbind(pr.out$rotation[,"PC1"],pr.out$rotation[,"PC2"])
+
+# PC1 = -0.5358995 * Murder −0.5831836 * Assault -0.2781909 * UrbanPop −0.5434321 * Rape
+
+head(pr.out$x, 10)
+
+USArrests$pc1 <- pr.out$x[, "PC1"]
+USArrests$pc2 <- pr.out$x[, "PC2"]
+
+```
+
+Q2e) To perform regression modeling, Use the principal component scores
+(pc1 and pc2) to perform a regression analysis. Are the principal
+components significant to the GDP in this regression model?
+
+**Type your answer here.**
+
+```{r, q2e, echo=TRUE}
+
+USArrests$GDP <- df$GDP.in.dollars
+
+summary(lm(GDP ~ pc1 + pc2, data=USArrests))
+
+# Since the p-value for pc1 = 0.00652 < 0.05 
+# and that of pc2 = 0.0265 < 0.05, both the 
+# principal components are significant at 5% 
+# level of significance to the GDP in this 
+# regression model
+
+```
+
+## Part Two: Assignment Submission (To be submitted - 20 marks)
+
+### Question 3 (Total 20 marks)
+
+The data "donorgift.csv" contains information on donors' behaviours and
+their charitable contributions through mailers. It contains 4268
+observations on 8 variables.
+
+-   response: indicates if the donor responded with a gift. (respond =
+    yes if responded with gift, otherwise no)
+
+-   gift: the amount of gift in Dutch guilders
+
+-   responselast: indicates if the donor responded to the most recent
+    mailing (1 if responded to most recent mailing, otherwise 0)
+
+-   weekslast: number of weeks since donor's last response
+
+-   propresp: the response rate to mailings
+
+-   mailsfreqyear: represents the frequency of mailings per year (low,
+    medium, high, very high)
+
+-   giftlast: the amount of most recent gift
+
+-   avggift: average of past gifts
+
+Charities rely on donors' willingness to contribute. This dataset
+contains information on 4268 donors from previous donation drives. (If
+the answer is greater than 1, round off to 2 decimal places. If the
+answer is less than 1, round off to 3 significant figures.) Each
+observation describes a donor's behaviour and response to prior donation
+mailers.
+
+```{r Q3-read-dataset, echo=TRUE}
+df <- read.csv('donorgift.csv')
+```
+
+**Section I :**
+
+***Before attempting this section, ensure you understand key concepts in
+fitting a logistic regression model***
+
+Q3(a) Fit a logistic regression model and write down your R codes
+clearly (6 marks)
+
+-   Create a binary factor variable, 'donor.response' that contains a 1
+    if the donor responded with a gift and a 0 if the donor did not
+    respond with a gift.
+
+-   Perform a logistic regression with 'donor.response' as the response
+    and 'weekslast', 'giftlast' and 'avggift' as predictors. Explain and
+    support with statistical evidence, which of the predictors appear to
+    be statistically significant?
+
+-   Find the probability that a donor whose number of weeks since the
+    donor's last response was 39 weeks, the amount of most recent gift
+    was 28 Dutch guilders and the average of past gift was 36 Dutch
+    guilders, will respond with a gift. Write down your mathematical
+    computation.
+
+```{r Q3a, echo=TRUE}
+
+df$donor.response <- ifelse(df$response == "yes", 1, 0)
+head(df[, c("response", "donor.response")])
+
+mod1 <- glm(donor.response ~ weekslast + giftlast + avggift, data = df, family = binomial)
+
+summary(mod1)
+
+# weekslast is a statistically significant predictor as its p value of 2e-16 < 0.05, has there is sufficient evidence to show that weeklast is a significant predictor.
+
+# giftlast is not statistically significant predictor as its p value of 0.372 > 0.05, has there is insufficient evidence to show that giftlast is a significant predictor.
+
+# avggift is not statistically significant predictor as its p value of 0.641 > 0.05, has there is insufficient evidence to show that giftlast is a significant predictor.
+
+# log-odds = β0 + β1*⋅weekslast + β2*⋅giftlast + β3*avggift
+# 
+# log-odds = 0.6798845 + (−0.0209128*39) + (0.0041681*28) + (−0.0023956*36) = −0.1052295
+# 
+# P(response) = 1 / (1+e^−log-odds)
+# = 1 / (1+e^0.1052295)
+# = 0.474 (3SF)
+
+# The probability that a donor whose last response was 39 weeks ago, with a most recent gift of 28 Dutch guilders and an average past gift of 36 Dutch guilders, will respond with a gift is approximately 47.36%.
+
+```
+
+Q3(b) Analysis and Interpretation of the logistic regression model in
+(3a) (6 marks)
+
+-   Explain clearly what the coefficient for the variable 'giftlast'
+    tells us about the odds of the donor responding with a gift?
+
+-   Compute the odds ratio of a donor responding with a gift when
+    associated with a one-week increase in the number of weeks since the
+    donor's last response. Clearly outline each step of your
+    calculation.
+
+-   Compute the corresponding odds ratio for a 50 Dutch guilders
+    increase in the amount of most recent gift of a donor responding
+    with a gift. Clearly outline each step of your calculation.
+
+```{r Q3b, echo=TRUE}
+
+# For every additional Dutch guilder given in the most recent gift (giftlast), the log-odds of the donor responding with a gift increases by 0.0041681.
+
+# Odds ratio = e^Bweekslast
+# = e^-0.0209128 
+# = 0.9793 (4SF)
+# Odds of donor responding with a gift = 1 − 0.9793 = 0.0207
+# For each one-week increase in weekslast, the odds of responding decrease by about 2.07%.
+
+# Odds ratio = e^50*Bgiftlast
+# = e^50⋅0.0041681
+# = 1.233 (2DP)
+# Percentage increase = (1.233 − 1) × 100 = 23.3%
+
+# A 50 Dutch guilders increase in the amount of the most recent gift increases the odds of a donor responding with a gift by approximately 23.3%.
+
+```
+
+**Section II :**
+
+**This section requires you to fit a new logistic model**
+
+Q3(c) Convert the 'mailsfreqyear' variable into an unordered factor. Fit
+a new logistic regression using 'donor.response' as the response, using
+'weekslast', 'mailsfreqyear', 'giftlast' and 'avggift' as predictors. In
+your code, specify 'medium frequency of mailing per year' as the
+reference group for the mailsfreqyear variable clearly. Explain the odds
+of donors who receive very high frequency of mailings per year compared
+to donors who receive a medium frequency of mailings per year in terms
+of their odds to donate. (3 marks)
+
+```{r Q3c, echo=TRUE}
+
+df$mailsfreqyear <- factor(df$mailsfreqyear, levels = c("medium", "high", "low", "other"), ordered = FALSE)
+
+summary(df$mailsfreqyear)
+
+mod2 <- glm(donor.response ~ weekslast + mailsfreqyear + giftlast + avggift, data = df, family = binomial(link = "logit"))
+
+summary(mod2)
+
+# oddsratio for mailsfreqyearhigh = e^-0.367275 = 0.6926 (4SF)
+# odds = 1 - 0.6926 = 0.307 (3SF)
+
+# Donors who receive a high frequency of mailings have odds of donating that are 30.7% lower compared to donors who receive a medium frequency of mailings, holding all other variables constant.
+
+```
+
+Q3(d) Choose the decision threshold probability as 0.4 for the new
+logistic regression classifier. Use the 'predict' function
+(type='response') to estimate the probability of a donor responding with
+a gift. Classify the predicted outcome as positive if the probability of
+a donor responding with a gift is more than 0.4, otherwise, classify it
+as negative. Provide the count of true positives, false positives, true
+negatives and false negatives. (2 marks)
+
+```{r Q3d, echo=TRUE}
+
+predicted_probs <- predict(mod2, type = "response")
+
+predicted_class <- ifelse(predicted_probs > 0.4, 1, 0)
+
+actual_class <- df$donor.response 
+
+TP <- sum(predicted_class == 1 & actual_class == 1)
+FP <- sum(predicted_class == 1 & actual_class == 0)
+TN <- sum(predicted_class == 0 & actual_class == 0)
+FN <- sum(predicted_class == 0 & actual_class == 1)
+
+cat("True Positives (TP):", TP, "\n")
+cat("False Positives (FP):", FP, "\n")
+cat("True Negatives (TN):", TN, "\n")
+cat("False Negatives (FN):", FN, "\n")
+```
+
+Q3(e) Construct a classification matrix to evaluate the model's
+performance, where "the donor responded with a gift" is considered a
+positive event.
+
+-   What is the model's sensitivity?
+
+-   What is the model's specificity?
+
+Comment on the statement given by a student: "The classification matrix
+informs us that this classifier is able to predict whether a donor will
+respond with a gift with high accuracy. Therefore, we can ignore
+sensitivity and specificity."
+
+Discuss any additional insights that may be lacking in this statement.
+Explain clearly the sensitivity and specificity of the logistic
+regression model with respect to donors classification. (2 marks)
+
+```{r Q3e, echo=TRUE}
+
+confusion_matrix <- matrix(c(TP, FP, FN, TN), nrow = 2, byrow = TRUE, dimnames = list("Actual" = c("Positive", "Negative"), "Predicted" = c("Positive", "Negative")))
+
+confusion_matrix
+
+sensitivity <- TP / (TP + FN)
+cat("Sensitivity:", sensitivity, "\n")
+
+specificity <- TN / (TN + FP)
+cat("Specificity:", specificity, "\n")
+
+
+# The student's statement is incomplete because it does not account for how well the model identifies donors who will respond (sensitivity) or those who won’t (specificity). Sensitivity (61.8%) shows the model misses a significant portion of actual donors, while specificity (67.5%) reveals that a notable number of non-donors are incorrectly predicted as donors. Ignoring these metrics can lead to flawed decisions, such as targeting the wrong group or missing out on potential donations.
+
+# Accuracy may be high in datasets with imbalanced classes, but it does not reveal how well the model distinguishes between donors and non-donors.
+
+# Sensitivity (61.8%) measures the model’s ability to correctly identify actual donors (true positives), meaning about 62% of actual donors are correctly classified. However, 38% of donors are missed, which may lead to lost opportunities in fundraising efforts.
+
+# Specificity (67.5%) reflects the model’s ability to correctly identify non-donors (true negatives), indicating that 67.5% of non-donors are correctly classified, but 32.5% are incorrectly classified as donors, potentially wasting resources by targeting those unlikely to donate.
+
+# Ignoring sensitivity and specificity may result in poor decision-making, especially in scenarios where the goal is to maximize donor responses or minimize wasted effort. A balance between these metrics is essential for effective donor targeting strategies.
+
+```
+
+Q3(f) Successfully debug the Rmarkdown file and generate a HTML for
+submission. (1 mark)

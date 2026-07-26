@@ -1,0 +1,260 @@
+---
+date: "Due on 28 Oct 2024, 9:00 AM"
+output: html_document
+editor_options: 
+  markdown: 
+    wrap: 72
+---
+
+## Submission Instructions
+
+-   Select `output: html_document`.
+-   Include all code chunks, so include `echo=TRUE` in all chunks.
+-   Replace the placeholder text, "Type your answer here.", with your
+    own.
+-   Submit *only* the required question for grading (Part 2:
+    Submission). You can delete everything else for that submission.
+    Remember to include any `library('package_name')` statements that
+    you'll need to run your code and future reproduction.
+-   Rename your R Markdown file `T[X]_[MatricNumber].rmd`, and the
+    output will automatically be `T[X]_[MatricNumber].html`.
+-   Submit your both R Markdown file (.rmd) and HTML (.html) to Luminus
+    Submission Folder). We shall do the same for practical exam.
+-   **It is important to be able to code and produce your Rmarkdown
+    output file *independently*.** You are responsible for de-bugging
+    and programming in the practical exam.
+
+```{r load-libraries, echo=TRUE, warning = FALSE, message = FALSE}
+# load required packages
+library(dplyr)
+library(tidyr)
+library(car) # for linearHypothesis()
+library(psych) # for pairs.panels()
+library(factoextra) # for fviz_cluster()
+library(ggplot2)
+
+```
+
+## Part Two: Assignment Submission (To be submitted - 20 marks)
+
+### Question 3 (Total 20 marks)
+
+The data "donorgift.csv" contains information on donors' behaviours and
+their charitable contributions through mailers. It contains 4268
+observations on 8 variables.
+
+-   response: indicates if the donor responded with a gift. (respond =
+    yes if responded with gift, otherwise no)
+
+-   gift: the amount of gift in Dutch guilders
+
+-   responselast: indicates if the donor responded to the most recent
+    mailing (1 if responded to most recent mailing, otherwise 0)
+
+-   weekslast: number of weeks since donor's last response
+
+-   propresp: the response rate to mailings
+
+-   mailsfreqyear: represents the frequency of mailings per year (low,
+    medium, high, very high)
+
+-   giftlast: the amount of most recent gift
+
+-   avggift: average of past gifts
+
+Charities rely on donors' willingness to contribute. This dataset
+contains information on 4268 donors from previous donation drives. (If
+the answer is greater than 1, round off to 2 decimal places. If the
+answer is less than 1, round off to 3 significant figures.) Each
+observation describes a donor's behaviour and response to prior donation
+mailers.
+
+```{r Q3-read-dataset, echo=TRUE}
+df <- read.csv('donorgift.csv')
+```
+
+**Section I :**
+
+***Before attempting this section, ensure you understand key concepts in
+fitting a logistic regression model***
+
+Q3(a) Fit a logistic regression model and write down your R codes
+clearly (6 marks)
+
+-   Create a binary factor variable, 'donor.response' that contains a 1
+    if the donor responded with a gift and a 0 if the donor did not
+    respond with a gift.
+
+-   Perform a logistic regression with 'donor.response' as the response
+    and 'weekslast', 'giftlast' and 'avggift' as predictors. Explain and
+    support with statistical evidence, which of the predictors appear to
+    be statistically significant?
+
+-   Find the probability that a donor whose number of weeks since the
+    donor's last response was 39 weeks, the amount of most recent gift
+    was 28 Dutch guilders and the average of past gift was 36 Dutch
+    guilders, will respond with a gift. Write down your mathematical
+    computation.
+
+```{r Q3a, echo=TRUE}
+
+df$donor.response <- ifelse(df$response == "yes", 1, 0)
+head(df[, c("response", "donor.response")])
+
+mod1 <- glm(donor.response ~ weekslast + giftlast + avggift, data = df, family = binomial)
+
+summary(mod1)
+
+# weekslast is a statistically significant predictor as its p value of 2e-16 < 0.05, has there is sufficient evidence to show that weeklast is a significant predictor.
+
+# giftlast is not statistically significant predictor as its p value of 0.372 > 0.05, has there is insufficient evidence to show that giftlast is a significant predictor.
+
+# avggift is not statistically significant predictor as its p value of 0.641 > 0.05, has there is insufficient evidence to show that giftlast is a significant predictor.
+
+# log-odds = β0 + β1*⋅weekslast + β2*⋅giftlast + β3*avggift
+# 
+# log-odds = 0.6798845 + (−0.0209128*39) + (0.0041681*28) + (−0.0023956*36) = −0.1052295
+# 
+# P(response) = 1 / (1+e^−log-odds)
+# = 1 / (1+e^0.1052295)
+# = 0.474 (3SF)
+
+# The probability that a donor whose last response was 39 weeks ago, with a most recent gift of 28 Dutch guilders and an average past gift of 36 Dutch guilders, will respond with a gift is approximately 47.36%.
+
+```
+
+Q3(b) Analysis and Interpretation of the logistic regression model in
+(3a) (6 marks)
+
+-   Explain clearly what the coefficient for the variable 'giftlast'
+    tells us about the odds of the donor responding with a gift?
+
+-   Compute the odds ratio of a donor responding with a gift when
+    associated with a one-week increase in the number of weeks since the
+    donor's last response. Clearly outline each step of your
+    calculation.
+
+-   Compute the corresponding odds ratio for a 50 Dutch guilders
+    increase in the amount of most recent gift of a donor responding
+    with a gift. Clearly outline each step of your calculation.
+
+```{r Q3b, echo=TRUE}
+
+# For every additional Dutch guilder given in the most recent gift (giftlast), the log-odds of the donor responding with a gift increases by 0.0041681.
+
+# Odds ratio = e^Bweekslast
+# = e^-0.0209128 
+# = 0.9793 (4SF)
+# Odds of donor responding with a gift = 1 − 0.9793 = 0.0207
+# For each one-week increase in weekslast, the odds of responding decrease by about 2.07%.
+
+# Odds ratio = e^50*Bgiftlast
+# = e^50⋅0.0041681
+# = 1.233 (2DP)
+# Percentage increase = (1.233 − 1) × 100 = 23.3%
+
+# A 50 Dutch guilders increase in the amount of the most recent gift increases the odds of a donor responding with a gift by approximately 23.3%.
+
+```
+
+**Section II :**
+
+**This section requires you to fit a new logistic model**
+
+Q3(c) Convert the 'mailsfreqyear' variable into an unordered factor. Fit
+a new logistic regression using 'donor.response' as the response, using
+'weekslast', 'mailsfreqyear', 'giftlast' and 'avggift' as predictors. In
+your code, specify 'medium frequency of mailing per year' as the
+reference group for the mailsfreqyear variable clearly. Explain the odds
+of donors who receive very high frequency of mailings per year compared
+to donors who receive a medium frequency of mailings per year in terms
+of their odds to donate. (3 marks)
+
+```{r Q3c, echo=TRUE}
+
+df$mailsfreqyear <- factor(df$mailsfreqyear, levels = c("medium", "high", "low", "other"), ordered = FALSE)
+
+summary(df$mailsfreqyear)
+
+mod2 <- glm(donor.response ~ weekslast + mailsfreqyear + giftlast + avggift, data = df, family = binomial(link = "logit"))
+
+summary(mod2)
+
+# oddsratio for mailsfreqyearhigh = e^-0.367275 = 0.6926 (4SF)
+# odds = 1 - 0.6926 = 0.307 (3SF)
+
+# Donors who receive a high frequency of mailings have odds of donating that are 30.7% lower compared to donors who receive a medium frequency of mailings, holding all other variables constant.
+
+```
+
+Q3(d) Choose the decision threshold probability as 0.4 for the new
+logistic regression classifier. Use the 'predict' function
+(type='response') to estimate the probability of a donor responding with
+a gift. Classify the predicted outcome as positive if the probability of
+a donor responding with a gift is more than 0.4, otherwise, classify it
+as negative. Provide the count of true positives, false positives, true
+negatives and false negatives. (2 marks)
+
+```{r Q3d, echo=TRUE}
+
+predicted_probs <- predict(mod2, type = "response")
+
+predicted_class <- ifelse(predicted_probs > 0.4, 1, 0)
+
+actual_class <- df$donor.response 
+
+TP <- sum(predicted_class == 1 & actual_class == 1)
+FP <- sum(predicted_class == 1 & actual_class == 0)
+TN <- sum(predicted_class == 0 & actual_class == 0)
+FN <- sum(predicted_class == 0 & actual_class == 1)
+
+cat("True Positives (TP):", TP, "\n")
+cat("False Positives (FP):", FP, "\n")
+cat("True Negatives (TN):", TN, "\n")
+cat("False Negatives (FN):", FN, "\n")
+```
+
+Q3(e) Construct a classification matrix to evaluate the model's
+performance, where "the donor responded with a gift" is considered a
+positive event.
+
+-   What is the model's sensitivity?
+
+-   What is the model's specificity?
+
+Comment on the statement given by a student: "The classification matrix
+informs us that this classifier is able to predict whether a donor will
+respond with a gift with high accuracy. Therefore, we can ignore
+sensitivity and specificity."
+
+Discuss any additional insights that may be lacking in this statement.
+Explain clearly the sensitivity and specificity of the logistic
+regression model with respect to donors classification. (2 marks)
+
+```{r Q3e, echo=TRUE}
+
+confusion_matrix <- matrix(c(TP, FP, FN, TN), nrow = 2, byrow = TRUE, dimnames = list("Actual" = c("Positive", "Negative"), "Predicted" = c("Positive", "Negative")))
+
+confusion_matrix
+
+sensitivity <- TP / (TP + FN)
+cat("Sensitivity:", sensitivity, "\n")
+
+specificity <- TN / (TN + FP)
+cat("Specificity:", specificity, "\n")
+
+
+# The student's statement is incomplete because it does not account for how well the model identifies donors who will respond (sensitivity) or those who won’t (specificity). Sensitivity (61.8%) shows the model misses a significant portion of actual donors, while specificity (67.5%) reveals that a notable number of non-donors are incorrectly predicted as donors. Ignoring these metrics can lead to flawed decisions, such as targeting the wrong group or missing out on potential donations.
+
+# Accuracy may be high in datasets with imbalanced classes, but it does not reveal how well the model distinguishes between donors and non-donors.
+
+# Sensitivity (61.8%) measures the model’s ability to correctly identify actual donors (true positives), meaning about 62% of actual donors are correctly classified. However, 38% of donors are missed, which may lead to lost opportunities in fundraising efforts.
+
+# Specificity (67.5%) reflects the model’s ability to correctly identify non-donors (true negatives), indicating that 67.5% of non-donors are correctly classified, but 32.5% are incorrectly classified as donors, potentially wasting resources by targeting those unlikely to donate.
+
+# Ignoring sensitivity and specificity may result in poor decision-making, especially in scenarios where the goal is to maximize donor responses or minimize wasted effort. A balance between these metrics is essential for effective donor targeting strategies.
+
+```
+
+Q3(f) Successfully debug the Rmarkdown file and generate a HTML for
+submission. (1 mark)

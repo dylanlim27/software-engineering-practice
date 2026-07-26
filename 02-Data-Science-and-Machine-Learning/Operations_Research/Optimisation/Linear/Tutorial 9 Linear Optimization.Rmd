@@ -1,0 +1,364 @@
+---
+date: 'Due on 11 Nov 2024, 9:00 AM'
+output: html_document
+---
+
+## Submission Instructions
+
+-   Select `output: html_document`.
+-   Include all code chunks, so include `echo=TRUE` in all chunks.
+-   Replace the placeholder text, "Type your answer here.", with your own.
+-   Submit *only* the required question for grading (Part 2: Submission). You can delete everything else for that submission. Remember to include any `library('package_name')` statements that you'll need to run your code and future reproduction.
+-   Rename your R Markdown file `T[X]_[MatricNumber].rmd`, and the output will automatically be `T[X]_[MatricNumber].html`.
+-   **It is important to be able to code and produce your Rmarkdown output file *independently*.** You are responsible for de-bugging and programming in the practical exam.
+
+## Preparation
+
+```{r load-libraries, echo=TRUE, warning = FALSE, message = FALSE}
+# load required packages
+# install any package below if it's first time loaded in your computer.
+library(dplyr)
+library(tidyr)
+library(lpSolve)
+```
+
+Please use the following table template for both Parts 1 and 2, which comes from the Farmer Jean example in online learning. This table should exist OUTSIDE any `r` code chunks in order to format properly since it's markdown (html in this case) and not R. Here, we use a pair of '\$'s to enter/exit math mode (this is LaTeX, for those of you who are familiar with and which I used to produce the lecture handouts), which allows us to type symbols like $X_1$, $\leq$ for the "less than or equals" sign and $\geq$ for the "greater than or equals" sign. Use $\,$ (thin space), $\;$ (medium space), $\quad$ (large space, equivalent to curent font size), $\qquad$ (two large spaces) for spacing, so you can leave a blank for decision variables with coefficients of 0. (Note: don't put two \$'s next to each other. Always put a space in between.).
+
+| Maximize total profit using decision variables $X_1$, $X_2$ | Profit = 0.15 $X_1$ + 0.40 $X_2$ |
+|----------------------------------------------|--------------------------|
+| Subject to                                                  |                                  |
+| Budget Constraint                                           | 0.20$X_1$ + 0.70$X_2$ $\leq$ 100 |
+| Space Constraint                                            | $X_1$ + $X_2$ $\leq$ 200         |
+| Non-Negativity Constraint 1                                 | $X_1$ + $\quad$ $\geq$ 0         |
+| Non-Negativity Constraint 2                                 | $\quad$ + $X_2$ $\geq$ 0         |
+
+You may also refer to: <https://github.com/adam-p/markdown-here/wiki/Markdown-Cheatsheet#tables> for additional information regarding table formatting. It takes a while to get used to making tables in Markdown, and even minor changes may break the table. The most common mistakes are:
+
+-   not having a blank line before and a blank line after each table,
+-   not having the correct number of \|'s,
+-   not ending Math mode correctly, and
+-   putting two \$s next to each other.
+
+
+## Part One: Lab Session Completion and Discussion
+
+### Question 1
+
+The examples we discussed in lecture were all maximization problems (specifically, to maximize profit). In this question we shall explore minimization.
+
+FunToys is famous for three types of toys: Cars, Animals, and Robots. Each year, near the holiday season, it receives large bulk orders for these items. To meet these orders, FunToys operates three small toy-making factories, A, B and C.
+
+-   Factory A costs \$1000 per day to operate, and can produce 30 cars, 20 animals and 30 robots per day.
+-   Factory B costs \$1200 per day to operate, and can produce 40 cars, 50 animals and 10 robots per day.
+-   Factory C costs \$1500 per day to operate, and can produce 50 cars, 40 animals and 15 robots per day.
+
+This Christmas, FunToys is required to deliver 5000 cars, 3000 animals and 2500 robots. You are tasked with finding out what is the most cost-efficient way to meet the order.
+
+(1a) Let us start by trying to formulate this as a optimisation problem.
+
+-   First, write down what you want to minimize.
+-   Second, write down your decision variables. What are you actually choosing?
+-   Third, write your objective function in terms of your decision variables.
+-   Fourth, write down the constraints: what are the contractual requirements you need to fulfill. What other constraints are there? Write them down in terms of your decision variables.
+-   Summarize them nicely in a table.
+
+**Type your answer here.**
+
+```{r q1a-lp, echo=TRUE}
+# We want to minimise the costs needed to produce 5000 cars, 3000 animals and 2500 robots.
+# We are choosing between number of days each factory A, B ,C will operate which is represented by X1, X2, X3
+# Cost = 1000X1 + 1200X2 + 1500X3
+# Car Production Constraints: 30X1 + 40X2 + 50X3 >= 5000
+# Animal Production Constraints: 20X1 + 50X2 + 10X3 >= 3000
+# Robot Production Constraints: 30X1 + 10X2 + 15X3 >= 2500
+# Non negativity constraint: X1 >= 0, X2 >= 0, X3 >= 0
+
+```
+
+| Minimise total costs using decision variables $X_1$, $X_2$, $X_3$ = number of days to run A, B, C respectively. | Cost = 1000 $X_1$ + 1200 $X_2$ + 1500 $X_3$|
+|----------------------------------------------|--------------------------|
+| Subject to                                                  |                                  |
+| Contract for cars                                         | 30$X_1$ + 40$X_2$ + 50$X3$ $\geq$ 5000 |
+| Contract for animals                                          | 20$X_1$ + 50$X_2$ + 40$X3$ $\geq$ 3000         |
+| Contract for robots                                          | 30$X_1$ + 10$X_2$ + 15$X3$ $\geq$ 2500         |
+| Non-Negativity Constraint 1                                 | $X_1$ + $\quad$ + $\quad$ $\geq$ 0         |
+| Non-Negativity Constraint 2                                 | $\quad$ + $X_2$ + $\quad$ $\geq$ 0         |
+| Non-Negativity Constraint 3                                 | $\quad$ + $\quad$ + $X_3$ $\geq$ 0            |
+
+(1b) Write code to solve this optimisation problem. Report the optimal solution, and the value of the objective function at that solution. Interpret the solution: what do these numbers mean? (again, please ignore any integer requirements and just report fractional answers if they appear)
+
+**Type your answer here.**
+
+```{r q1b-lp, echo=TRUE}
+objective_function = c(1000, 1200, 1500)
+constraint_mat = matrix(c(30, 40, 50, 20, 50, 40, 30, 10, 15), ncol = 3, byrow = TRUE) 
+constraint_dir = c('>=', '>=', '>=')
+constraint_rhs = c(5000, 3000, 2500)
+ 
+lp_solution = lp(direction='min', objective_function, constraint_mat,constraint_dir,constraint_rhs, compute.sens=TRUE)
+
+print(lp_solution$solution)
+print(lp_solution)
+
+lp_solution$duals
+
+# These numbers mean that operating in factory A for 47.62 days, factory B for 0 days, and factory C for 71.43 days results in the lowest cost required to deliver 5000 cars, 3000 animals and 2500 robots.
+
+# The minimum cost would be $154,761.90.
+
+# We see that the daily cost to operate Factory B must be reduced by $9.52, i.e. $1200 - $9.52 = $1190.48 before it is cost effective to run Factory B
+
+```
+
+(1c) What if we impose an additional constraint that FunToys only has 60 days to complete the order? (Note that we can run all three factories *simultaneously*). What happens now?
+
+Re-produce a new table summarizing the optimisation problem (including the existing and new constraints), and write R code to solve it. What is the new solution, and what is the objective function value?
+
+| Minimise total costs using decision variables $X_1$, $X_2$, $X_3$ = number of days to run A, B, C respectively, with only 60 days to complete the order. | Cost = 1000 $X_1$ + 1200 $X_2$ + 1500 $X_3$|
+|----------------------------------------------|--------------------------|
+| Subject to                                                  |                                  |
+| Contract for cars                                         | 30$X_1$ + 40$X_2$ + 50$X3$ $\geq$ 5000 |
+| Contract for animals                                          | 20$X_1$ + 50$X_2$ + 40$X3$ $\geq$ 3000         |
+| Contract for robots                                          | 30$X_1$ + 10$X_2$ + 15$X3$ $\leq$ 2500         |
+| Factory A Constraint                                              | $X_1$ + $\quad$ + $\quad$  $\leq$ 60           |
+| Factory A Constraint                                              | $\quad$ + $X_2$ + $\quad$ $\leq$ 60           |
+| Factory A Constraint                                              | $\quad$ + $\quad$ + $X_3$ $\leq$ 60           |
+| Non-Negativity Constraint 1                                 | $X_1$ + $\quad$ + $\quad$ $\geq$ 0         |
+| Non-Negativity Constraint 2                                 | $\quad$ + $X_2$ + $\quad$ $\geq$ 0         |
+| Non-Negativity Constraint 3                                 | $\quad$ + $\quad$ + $X_3$ $\geq$ 0            |
+
+**Type your answer here.**
+
+```{r q1c-lp, echo=TRUE}
+objective_function = c(1000, 1200, 1500)
+constraint_mat = matrix(c(30, 40, 50, 20, 50, 40, 30, 10, 15, 1, 0, 0, 0, 1, 0, 0, 0, 1), ncol = 3, byrow = TRUE) 
+constraint_dir = c('>=', '>=', '>=', '<=', '<=', '<=')
+constraint_rhs = c(5000, 3000, 2500, 60, 60, 60)
+ 
+lp_solution2 = lp(direction='min', objective_function, constraint_mat,constraint_dir,constraint_rhs, compute.sens=TRUE)
+
+print(lp_solution2$solution)
+print(lp_solution2)
+lp_solution2$duals
+
+# These numbers mean that operating in factory A for 48.89 days, factory B for 13.33 days, and factory C for 60 days results in the lowest cost required to deliver 5000 cars, 3000 animals and 2500 robots.
+
+# The minimum cost would be $154,888.90.
+
+```
+
+(1d) For the solution in 1c, which of the constraints are binding, and which are non-binding?
+
+**Type your answer here.**
+
+```{r q1d-lp, echo=TRUE}
+# The binding constraints are days taken to produce cars and robots, and factory C's maximum days of operation.
+
+# The non-binding constraints are days taken to produce animals and factory A and B's maximum days of operations, and all non-negativity constraints.
+
+```
+
+(1e) Using your solution in 1c, print out the Shadow Prices. Interpret these values -- make sure you can explain why each shadow price is zero or why it is positive/negative! Your answer from part d) should also help you explain. (Note again, that we IGNORE integer requirements in this question, so your $X$ variables can be fractional...)
+
+**Type your answer here.**
+
+```{r q1e-lp, echo=TRUE}
+lp_solution2$duals
+
+#  Shadow Prices in order:
+
+#  Contract for cars constraint : 30X1 + 40X2 + 50X3 ≥ 5000 is BINDING so shadow price is positive 
+# • Means if we have to produce 1 more car, we will incur an additional cost of $28.89 
+# (Note that this is allowing fractional usage of factories…) price is zero.
+
+#  Contract for animals constraint : 20X1 + 50X2 + 40X3 ≥ 3000 is non-binding so shadow price is zero.
+#  • Nothing happens if we increase the requirement for animals.
+
+#  Contract for robots constraint: 30X1 + 10X2 + 15X3 ≥ 2500 is BINDING so shadow price is positive.
+#  • Means if we have to produce 1 more robot, we will incur an additional cost of $4.44 (Note that this is allowing fractional usage of factories…
+
+# Time Constraint 1 : X1 + + ≤60 is non-binding so shadow price is zero.
+#  • Nothing happens if we increase the day limit for factory A
+
+#  Time Constraint 2 : + X2 + ≤60 is non-binding so shadow price is zero.
+#  • Nothing happens if we increase the day limit for factory B.
+
+#  Time Constraint 3 : + + X3 ≤ 60 is BINDING.
+#  • Shadow price is negative because if we allow Factory C(the most cost-efficient factory) to have more than 60 days, we can reduce our overall cost.
+
+#  All of the non-negativity constraints are non-binding so the last three shadow prices are 
+# zero
+
+```
+
+## Part Two: Assignment Submission (To be submitted - 20 marks)
+
+### Question 2 (Total 20 marks)
+
+Melody Cedar manufactures three types of musical instruments: flutes, guitars, and drums. Each instrument requires labour in the parts fabrication, assembly and machining departments. The time requirement on the relevant instrument in the departments has been determined. For the instruments, wood is required as raw material. A known quantity of wood can be obtained each month under a contract with a wood supplier. The company aims to maximize its monthly profit by determining the optimal production quantities for the flutes, guitars and drums.
+
+The provided data shows
+
+• Per unit requirements for each type of musical instruments
+
+• Available resources
+
+• Production of guitars does not exceed its monthly market demand of 320 units.
+
+The data shown below summarize the parameters of the problem.
+
+|                          |              |         |       |                     |
+|-------------------|-------------|:------------|-------------|--------------|
+|                          | Requirements | per     | unit  | Available resources |
+|                          | Flutes       | Guitars | Drums |                     |
+| **Fabrication (hr)**     | 4            | 6       | 2     | 2000 hr             |
+| **Assembly (hr)**        | 3            | 8       | 6     | 2000 hr             |
+| **Machining (hr)**       | 9            | 6       | 4     | 1400 hr             |
+| **Wood (sqft)**          | 30           | 40      | 25    | 9600 sq ft          |
+| **Profit per unit (\$)** | \$8.20       | \$22    | \$16  |                     |
+| **Production Ceiling**   | \-           | 320     | \-    |                     |
+
+For example, to produce one unit of flute, the following resources are required: 4 hours of fabrication, 3 hours of assembly, 9 hours of machining, and 30 square feet of wood. However, the company has a monthly capacity of only 2,000 fabrication hours, 2,000 assembly hours, 1,400 machining hours, and 9,600 square feet of wood.
+
+***Section I : Before attempting this section, it is recommended to have a basic understanding of key concepts in linear optimisation***
+
+Q2(a) Managers at Melody Cedar wants to maximize their monthly profit by deciding the optimal production quantities for the flutes, guitars, and drums. Formulate the above into a linear optimisation problem. Do not impose any integer constraints on the decision variables. (5 marks)
+
+-   Define the decision variable(s) and write down the decision variable(s) and its objective function clearly.
+
+-   Formulate and write down all the relevant constraints, with its objective function and decision variables into one table using the latex template. Ensure all constraints are included in your answer. Do not solve the problem yet.
+
+```{r q2a-lp, echo=TRUE}
+
+# Decision Variables:
+#   X1 = number of flutes produced per month
+#   X2 = number of guitars produced per month
+#   X3 = number of drums produced per month
+
+# We want to maximise the monthly profits for the company given a monthly capacity of only 2,000 fabrication hours, 2,000 assembly hours, 1,400 machining hours, and 9,600 square feet of wood and a maximum production of 320 guitars.
+
+# We are choosing the optimal number of flutes, guitars and drums to be made which is represented by X1, X2, X3.
+
+# Objective Function: 
+# Profit = 8.2X1 + 22X2 + 16X3 
+
+# Fabrication Time Constraint: 4X1 + 6X2 + 2X3 <= 2000
+# Assembly Time Constraint: 3X1 + 8X2 + 6X3 <= 2000
+# Machining Time Constraint:9X1 + 6X2 + 4X3 <= 1400
+# Wood Supply Constraint: 30X1 + 40X2 + 25X3 <= 9600
+# Guitar production ceiling constraint: X2 <= 320
+# Non negativity constraint: X1 >= 0, X2 >= 0, X3 >= 0
+
+```
+| Maximise monthly profits using decision variables $X_1$, $X_2$, $X_3$ = number of flutes, guitars and drums to be produced respectively. | Profit = 8.2 $X_1$ + 22 $X_2$ + 16 $X_3$|
+|----------------------------------------------|--------------------------|
+| Subject to                                                  |                                  |
+| Fabrication time constraint                                        | 4$X_1$ + 6$X_2$ + 2$X3$ $\leq$ 2000 |
+| Assembly time constraint                                         | 3$X_1$ + 8$X_2$ + 6$X3$ $\leq$ 2000         |
+| Machining time constraint                                          | 9$X_1$ + 6$X_2$ + 4$X3$ $\leq$ 1400         |
+| Wood supply constraint                                          | 30$X_1$ + 40$X_2$ + 25$X3$ $\leq$ 9600         |
+| Guitar production ceiling Constraint                               | $\quad$ + $X_2$ + $\quad$  $\leq$ 320           |
+| Non-Negativity Constraint 1                                 | $X_1$ + $\quad$ + $\quad$ $\geq$ 0         |
+| Non-Negativity Constraint 2                                 | $\quad$ + $X_2$ + $\quad$ $\geq$ 0         |
+| Non-Negativity Constraint 3                                 | $\quad$ + $\quad$ + $X_3$ $\geq$ 0     
+|
+Q2(b) Solve the formulated linear optimization problem in R. (7 marks)
+
+-   Write down the R codes for the constraints in this linear optimisation problem. Use `lpSolve` in R to solve your formulated linear problem.
+
+-   Explain what is a feasible region. Is there a feasible solution and how would you classify it?
+
+-   What are the optimal production quantities for flutes, guitars and drums and its optimal monthly profit? Provide a clear and concise business recommendation.
+
+```{r q2b-lp, echo=TRUE}
+
+objective_function = c(8.2, 22, 16)
+constraint_mat = matrix(c(
+  4, 6, 2, 
+  3, 8, 6, 
+  9, 6, 4, 
+  30, 40, 25, 
+  0, 1, 0), 
+  ncol = 3, byrow = TRUE) 
+constraint_dir = c('<=', '<=', '<=', '<=', '<=')
+constraint_rhs = c(2000, 2000, 1400, 9600, 320)
+ 
+lp_solution3 = lp(direction='max', objective_function, constraint_mat,constraint_dir,constraint_rhs, compute.sens=TRUE)
+
+print(lp_solution3$solution)
+print(lp_solution3)
+
+# The feasible region represents all possible combinations of decision variables that satisfy all the constraints simultaneously. It is the area in which the values of flutes, guitars, and drums production satisfy the limits on fabrication time, assembly time, machining time, wood, and the maximum number of guitars that can be produced.
+
+# Based on the code, there is a feasible solution classified as the optimal feasible solution as it maximises the objective of monthly profit given all the constraints.
+
+# These numbers mean that the optimal production for flutes is 0, guitar is 100, and drums is 200 for the monthly maximum profit at Melody Cedar, given the constraints of 2000 fabrication hours, 2000 assembly hours, 1400 machining houts, 9600 sqft of wood and a 320 guitar production ceiling. 
+
+# The maximum monthly profit would be $5400.
+
+```
+
+***Section II : Before attempting this section, it is recommended to understand sensitivity analysis in linear optimisation. Apply sensitivity analysis to this section.***
+
+Q2(c) Analysis and Recommendations (7 marks)
+
+-   Compute and explain the shadow price associated with the assembly time constraint.
+
+-   Compute the shadow prices associated with your constraints. Identify the binding constraints and provide an explanation for why they are binding.
+
+-   Interpret the reduced cost associated with flute in the optimal solution. Compute and explain the minimum profit necessary for each unit of flute to justify its production.
+
+-   If the profit for drum is decreased to \$14.85, provide a clear explanation, supported by evidence from your sensitivity analysis, on how the optimal solution will change. What decisions would you recommend?
+
+```{r q2c-lp, echo=TRUE}
+
+lp_solution3$duals
+
+# The shadow price for assembly time constraint is 2. This value means that if we could increase the available assembly time by one hour, the overall monthly profit would increase by $2.
+
+# Binding constraints:
+
+#  Assembly time constraint : 3X1 + 8X2 + 6X3 ≥ 2000 is BINDING so shadow price is positive. It is fully utilized in the optimal solution, meaning any additional hours would allow for higher profit.
+
+# • Means for every additional assembly hour, we will incur an additional profit of $2. 
+
+#  Machining time constraint : 9X1 + 6X2 + 4X3 ≥ 1400 is BINDING so shadow price is positive. It is fully utilized in the optimal solution, meaning any additional hours would allow for higher proift.
+
+# • Means for every additional machining hour, we will incur an additional profit of $1. 
+
+# For the flute production constraint, the shadow price is -6.8, which means that if we were to increase flute production from zero, it would decrease profit by $6.8 per unit. This supports the optimal decision to produce zero flutes.
+
+# To make flute production viable, its profit per unit would need to increase by at least $6.8, on top of the current profit of $8.2. resulting in a minimum justifiable profit of: 8.2 + 6.8 = $15. Therefore, the flute would need to yield at least $15 per unit in profit.
+
+objective_function = c(8.2, 22, 14.85)
+constraint_mat = matrix(c(
+  4, 6, 2, 
+  3, 8, 6, 
+  9, 6, 4, 
+  30, 40, 25, 
+  0, 1, 0), 
+  ncol = 3, byrow = TRUE) 
+constraint_dir = c('<=', '<=', '<=', '<=', '<=')
+constraint_rhs = c(2000, 2000, 1400, 9600, 320)
+ 
+lp_solution4 = lp(direction='max', objective_function, constraint_mat,constraint_dir,constraint_rhs, compute.sens=TRUE)
+
+print(lp_solution4$solution)
+print(lp_solution4)
+lp_solution4$duals
+
+# Based on the sensitivity analysis, the optimal production for the instruments remains the same, where flutes is 0, guitar is 100, and drums is 200 for the monthly maximum profit at Melody Cedar, given the constraints.
+
+# However, the maximum monthly profit possible is reduced to $5170, which is a decrease of $230 in profit. 
+
+# Shadow prices for assembly time have decreased to 0.275 from 2, indicating that an additional hour of assembly time will now result in a smaller profit increase as compared to if drums were sold at a profit of $16. 
+
+# Shadow prices for machining time have increased from 1 to 3.3, indicating that an additional hour of machining time will now result in a greater profit increase as compared to if drums were sold at a profit of $16. 
+
+# Flute production constraint, decreased from -6.8 to -22.235, which means that if we were to increase flute production from zero, it would decrease profit by 22.325 per units instead.
+
+# My recommendations would be to continue producing the same amount of flutes, guitars and drums. Avoid selling flutes to maximise monthly profit.
+
+```
+
+Q2(d) Successfully debug and knitting the RMD to HTML for submission. (1 point)

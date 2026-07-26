@@ -1,0 +1,455 @@
+---
+date: 'Due on 21 Oct 2024, 9:00 AM'
+output: html_document
+---
+
+## Submission Instructions
+
+-   Select `output: html_document`.
+-   Include all code chunks, so include `echo=TRUE` in all chunks.
+-   Replace the placeholder text, "Type your answer here.", with your own.
+-   Submit *only* the required question for grading (Part 2: Submission). You can delete everything else for that submission. Remember to include any `library('package_name')` statements that you'll need to run your code and future reproduction.
+-   Rename your R Markdown file `T[X]_[MatricNumber].rmd`, and the output will automatically be `T[X]_[MatricNumber].html`.
+    -   for example, `T6_12345.html`
+-   **It is important to be able to code and produce your Rmarkdown output file *independently*.** You are responsible for de-bugging and programming in the practical exam.
+
+## Preparation
+
+```{r load-libraries, echo=FALSE, warning = FALSE, message = FALSE}
+# load required packages
+# install any package below if it's first time loaded in your computer.
+library(dplyr)
+library(tidyr)
+library(ggplot2) # optional. we expect you to know base graphics, but allow ggplot if you find it easier
+```
+
+## Part One: Lab Session Completion and Discussion
+
+### Question 1
+
+In this lab, we wish to understand the customer characteristics and the reasons why some individuals spend more than others.
+
+The dataset `"Customer.csv"` contains information about past customers' behaviour, including their responses to the amount spent on purchasing products.
+
+There are 10 variables in this dataset with 1000 observations. The variables are:
+
+-   `Age` : Customer's age (Old, Middle, Young)
+-   `Gender` : Customer's gender (Female, Male)
+-   `OwnHome`: Customer's home ownership status (Own, Rent)
+-   `Married`: Customer's marital status (Single, Married)
+-   `Location`: Customer's home location (Far, Close)
+-   `Salary`: Customer's annual salary
+-   `Children`: Number of children
+-   `History`: Customer's purchase history (High, Low, Medium, None)
+-   `Catalogs`: Number of catalogs
+-   `AmountSpent`: Amount spent on purchasing products (\$)
+
+Load the dataset `"Customer.csv"` and store it in a dataframe called `dirmkt`.
+
+```{r q1-read-in-data, echo=TRUE}
+
+dirmkt <- read.csv("Customer.csv")
+
+```
+
+(1a) First, we want to investigate whether a customer's salary has any influence on the amount spent. We will focus on the variables `AmountSpent` and `Salary`.
+
+Generate a scatter plot illustrating the relationship between `AmountSpent` and `Salary`.
+
+Print a summary to the console. What can you say about the model's fit using the R-squared value?
+
+```{r q1a, echo=TRUE}
+
+plot(dirmkt$Salary,
+     dirmkt$AmountSpent,
+     main = "Amount Spent against Salary",
+     xlab = "Salary",
+     ylab = "Amount Spent",
+     col = "slateblue",
+     pch=16)
+
+summary(lm(AmountSpent ~ Salary, data = dirmkt))
+
+# The R-squared value of 0.4894 suggests a moderate level of association between Salary and AmountSpent. While Salary explains a good portion of the spending behavior, other factors still contribute significantly. It is not perfect. Since the value is below 1, the model is not a perfect fit. There are other variables that likely influence AmountSpent and are not captured by Salary alone.
+
+# R-squared:
+# 48.94% of the variation/variability in the dependent variable is explained by the independent variable in our SLR model. 
+
+# This suggests that other factors not included in the model might also influence the Amount spent by the customers. (unexplained variability)
+
+```
+
+(1b) So far, our analysis has primarily involved quantitative independent variables. Let us consider how to include the `Age` variable into a regression model and examine the effect of Age on AmountSpent while using Young as the reference group.
+
+`Age` is a qualitative variable with three possible values: Young, Middle or Old. We want to explore if being Middle aged or Old has an effect on `AmountSpent` compared to being Young.
+
+We will create dummy variables and their coding scheme for `Age`, using Age = Young as the reference group. Write down your coding scheme.
+
+Proceed to fit a linear regression model with `AmountSpent` as the dependent variable and include `Age` as an independent variable, using Age = Young as the reference group. Save it as mod2 and print a summary.
+
+**Type your answer here.**
+
+```{r q1b-model, echo=TRUE}
+
+# Amount Spent = b0 + b1*Age Mid + b2*Age Old
+
+dirmkt$Age <- factor(dirmkt$Age, levels = c('Young', 'Middle', 'Old'))
+dirmkt$Age <- relevel(dirmkt$Age, ref = 'Young')      
+
+contrasts(dirmkt$Age)
+
+mod2 <- lm(AmountSpent ~ Age, data = dirmkt)    
+
+summary(mod2)
+
+```
+
+(1c) Interpret the relationship between 'AmountSpent' and different age categories of customers. How does the amount spent vary across these age groups based on the model's findings?
+
+```{r q1c, echo=TRUE}
+
+# The young age group spends an average of $55.86, while the middle age group spends $94.07 more than the young group, for a total of $150.17. The middle age group spends $87.35 more than the young group, for a total of $143.21.
+
+# b0) $55.862: With AgeMid = 0 and AgeOld = 0, Average AmountSpent of 
+# customers who are Young (reference/base group)
+
+# b1) $94.307: Average increase of $94.31 or (difference) in Amount 
+# Spent for Middle-aged customers compared to Young customers
+
+# b2) $87.350: Average increase of $87.35 or (difference) in Amount
+# Spent for Old customers compared to Young customer
+
+# However, notice that the p-value = < 2e-16 for the dummy variable ‘AgeMid’ is 
+# less than 0.05 (very small). This indicates that there is statistical evidence of a 
+# real difference in average amount spent credit card balance between Middle-aged and Young customers.
+
+# However, notice that the p-value = < 2e-16 for the dummy variable ‘AgeOld’ is 
+# less than 0.05 (very small). This indicates that there is statistical evidence of a 
+# real difference in average amount spent credit card balance between Old and 
+# Young customers
+
+```
+
+(1d) Now let's add one more predictor, `Salary` to improve our model. Fit a new linear regression model with `AmountSpent` as the dependent variable with `Salary` and `Age` as independent variables.
+
+For this model, use 'Young' as the reference group, and save it as mod3.
+
+Interpret the regression coefficients estimates in this model.
+
+**Type your answer here.**
+
+```{r q1d-model, echo=TRUE}
+
+
+
+mod3 <- lm(AmountSpent ~ Age + Salary, data = dirmkt)  
+
+summary(mod3)
+
+# The regression coefficient of -6.12 suggests that a young person with no salary would spend -$6.12 on average. A value of -$4.81 suggests that a middle aged person spends -$4.81 less than a young person, controlling for salary.. A value of $23.28 suggests that a middle aged person spends $23.28 more than a young person, controlling for salary.
+
+# b0) -$6.12
+# With zero salary, young customers spend on an average -$6.12, holding 
+# other variables constant.
+
+# b1) $0.00224: Average increase in AmountSpent for a one unit increase in 
+# Salary among customers having the same age group, holding all other 
+# variables constant
+
+# b2) -$4.81: Among customers having the same salary level, 
+# Middle-aged customers spend on an average $4.81 lesser compared to 
+# Young customers, holding other variables constant.
+
+# b3) $23.28: 
+# Among customers having the same salary level, 
+# Old customers spend on an average $23.28 more compared to Young 
+# customers, holding other variables constant
+
+```
+
+### Question 2
+
+(2a) `Location` is a categorical variable with a value equal to "Close" if the customer lives close to a store that sells similar merchandise, and has a value equal to "Far" otherwise. Let us study the impact of `Location` and `Salary` on the Amount Spent by customers.
+
+What is the estimated AmountSpent for a customer who lives far?
+
+**Type your answer here.**
+
+```{r q2a-model, echo=TRUE}
+
+dirmkt$Location <- factor(dirmkt$Location, levels = c('Close', 'Far'))
+dirmkt$Location <- relevel(dirmkt$Location, ref = 'Close') 
+
+contrasts(dirmkt$Location)
+
+mod4 <- lm(AmountSpent ~ Location + Salary, data = dirmkt)
+
+summary(mod4)
+
+# The estimated amount spent for a customer who lives far away is (-20.48+59.06) = $38.58.
+
+# AmountSpent = b0 + b1Salary + b2Far
+# For this customer since Far =1, the correct answer is
+# AmountSpent 
+# = -20.48 + .002* Salary +59.06 * 1
+# = 38.58 + 0.002*Salary
+
+```
+
+(2b) In the above model (2a), we assume that customers who live far away from a store that sells similar products will spend (at our direct market firm) at the same rate as customers who live close to a store. Is this assumption realistic?
+
+Visualize the relationship between `AmountSpent` and `Salary` while accounting for the `Location` of customers. This will help us understand how spending patterns vary with salary based on whether customers live close to or far from the store.
+
+-   **Subset the Data:** Ensure that your dataset is subset by Location.
+
+-   **Scatter Plot:** Create a scatter plot with `AmountSpent` on the y-axis and `Salary` on the x-axis.
+
+-   **Color Coding:** Use different colors to represent customers based on their `Location` (e.g., "Close" and "Far").
+
+-   **Regression Lines:** Overlay two distinct linear regression lines on the scatter plot:
+
+    -   One line for customers who live "Close" to the store.
+
+    -   Another line for customers who live "Far" from the store. This visualization will provide a clear representation of spending patterns relative to salary for customers in different locations.
+
+Examine the plotted regression lines to compare the trends in spending patterns between customers who live close to the store and those who live farther away.
+
+```{r q2b-model , echo=TRUE}
+
+closeFarColour <- ifelse(dirmkt$Location == "Close", "blue4","red")
+
+plot(dirmkt$Salary,
+     dirmkt$AmountSpent,
+     col = closeFarColour,
+     main = "Amount Spent against Salary",
+     xlab = "Salary",
+     ylab = "Amount Spent",
+     pch = 16)
+
+far <- subset(dirmkt, Location == "Far")
+close <- subset(dirmkt, Location == "Close")
+
+abline(lm(AmountSpent ~ Salary, data = close),col = "blue4")
+abline(lm(AmountSpent ~ Salary, data = far),col = "red")
+
+legend('topleft',inset = 0.05, c("far","near"),lty=1, col = c("red","blue4"))
+
+# Based on the scatter plot, customers who live further away spend more on average compared to people who live close to the store, when comparing the same salary.
+
+# Main Effects
+# Salary: 
+# As Salary increases, Amount Spent increases, which is indicated by the positive slope of both lines. 
+
+# Location: 
+# The slopes of the lines indicate the degree of spending based on their location. The red line (far customers) is steeper, meaning that for customers farther from the store, a higher salary has a greater impact on the Amount Spent.
+
+# Interaction Effect (Salary * Location)
+# Difference in the slopes of the blue and red lines indicates an interaction between 
+# Salary and Location. 
+# For "far" customers, as Salary increases, their spending increases more rapidly 
+# compared to "near" customers. This implies that salary has a stronger effect on 
+# spending behavior for customers located farther away
+
+```
+
+(2c) To answer this question in (2b) we need to construct a new variable `'SalaryFar'` = Salary \* Far which is an interaction term.
+
+Focus on the interpretation of the new variable. How would you interpret the regression coefficient estimate of `'SalaryFar'`?
+
+```{r q2c-model , echo=TRUE}
+
+mod5 <- lm(AmountSpent ~ Salary*Location, data = dirmkt)
+
+summary(mod5)
+
+# For SalaryFar, for each additional dollar in salary, the amount spent is expected to increase by $0.0018 for those individuals categorized as "Far".
+
+# AmountSpent = b0 + b1Salary + b2Far + b3Salary*Far
+# 
+# Coefficient on Salary * Location Far : 1.317 e -03
+# If the salary of a customer increases by one dollar, 
+# it is associated with an increase in average AmountSpent by 
+# b1 + b3 Far (1.843e-03 + 1.317e-03 * Far), 
+# holding all other variables constant. 
+
+# The estimated effect of Salary on AmountSpent is not just b1 (linear case) 
+# but b1 + b3 Far (1.843e-03 + 1.317e-03 * Far) at any value of Far
+
+```
+
+## Part Two: Assignment Submission (To be submitted - 20 marks )
+
+### Question 3 (Total 20 marks)
+
+
+
+-   Dataset required: occupations.csv
+
+First, load in the data for this question. There are 98 observations. Key variables are listed below:
+
+-   occupation: The name or code of the occupation
+
+-   education: Average education of the occupational incumbents, in years
+
+-   income: Average income of incumbents in dollars
+
+-   women: Percentage of incumbents who are women
+
+-   perceivedprestige: Pineo-Porter prestige score for occupation from a mid-1960s social survey
+
+-   census: Canadian Census occupational code
+
+-   type: Occupation type. Categories include: bc: Blue Collar pmt: Professional, Managerial, and Technical and wc: White Collar
+
+```{r q3-read-dataset, echo=TRUE}
+occdta <- read.csv("occupations.csv")
+```
+
+**Section I :**
+
+***Before attempting this section, it is advisable to have an understanding of key concepts in other considerations such as quantitative independent variables for regression analysis.***
+
+Q3(a) Provide the R code to convert the 'type' variable to a factor in R. Ensure that the category "wc" (white collar) is set as the reference group. (5 marks)
+
+-   Write R code to identify and list all unique values of the 'type' variable.
+
+-   Provide a frequency count of each category in a table format using R.
+
+-   Check and write down the dummy variable coding used by R for the 'type' variable.
+
+```{r q3a, echo=TRUE}
+
+unique(occdta$type)
+
+occdta$type <- factor(occdta$type,levels = c("wc","bc","pmt"))
+occdta$type <- relevel(occdta$type, ref = "wc")  
+
+type_frequency <- table(occdta$type)
+type_frequency
+
+contrasts(occdta$type)
+
+```
+
+Q3(b) Fit a linear regression model with `perceivedprestige` as the dependent variable and 'education', log(income), and 'type' as the independent variables. Save it as mod2. (6 marks)
+
+-   Provide and interpret the regression coefficient estimate for the dummy variable `typebc` in the given context.
+
+-   Provide and interpret the regression coefficient estimate for the dummy variable `typepmt` in the given context.
+
+-   Assess the statistical significance of the `typebc` and `typepmt` regression coefficient estimates individually. Explain what its significance reveals. Support your answer with statistical evidence.
+
+```{r q3b, echo=TRUE}
+
+
+mod2 <- lm(perceivedprestige ~ education + log(income) + type, data = occdta)    
+
+summary(mod2)
+
+# typebc) 1.4394: Average increase of 1.4394 or (difference) in perceived prestige for bc (blue collar) occupation workers compared to wc occupation workers.
+
+# typepmt) 8.1903: Average increase of 8.1903 or (difference) in perceived prestige for pmt (professional, managerial, and technical collar) occupation workers compared to wc occupation workers.
+
+# However, for typebc, p-value = 0.5465, for the dummy variable ‘typebc’ is 
+# more than 0.05 (very large). This indicates that there isn't enough statistical evidence of a real difference in perceived prestige between bc occupation workers and  and wc occupation workers.
+
+# However, for typepmt, p-value = 0.0021, for the dummy variable ‘typepmt’ is 
+# less than 0.05 (very small). This indicates that there is enough statistical evidence of a real difference in perceived prestige between bmt occupation workers and and occupation wc workers.
+
+```
+
+**Section II :**
+
+***Before attempting this section, it is advisable to have an understanding of key concepts in other considerations such as interaction terms etc. for regression analysis.***
+
+Q3(c) Change the reference group of the type variable to "pmt" (professional, managerial, and technical collar).Rerun the regression model with the new reference category. (5 marks)
+
+-   Ensure that your dataset is subset by each `type` category
+
+-   Use different colors to distinguish each `type` category (`wc`, `bc`, `pmt`) in the scatterplot
+
+-   Fit separate linear regression lines for each `type` category. The `perceivedprestige`' should be the dependent variable and `log(income)` as the independent variable for your linear regression lines. Ensure that each regression line is color-coded to match the data points.
+
+-   Add a legend to the plot to identify each `type` category.
+
+-   Consider the slopes of the lines to assess interaction effects.
+
+-   Analyze how the relationship between `log(income)` and `perceivedprestige` varies across different `type` categories based on the regression lines, such as main effects and any potential interaction effects.
+
+```{r q3c, echo=TRUE}
+
+occdta$type <- relevel(occdta$type, ref = "pmt")  
+
+contrasts(occdta$type)
+
+mod3 <- lm(perceivedprestige ~ education + log(income) + type, data = occdta)    
+
+summary(mod3)
+
+pmt <- subset(occdta, type == "pmt")
+bc <- subset(occdta, type == "bc")
+wc <- subset(occdta, type == "wc")
+
+plotColour <- ifelse(occdta$type == "pmt", "red", ifelse(occdta$type == "bc", "blue4", "green"))
+
+occdta$log_income <- log(occdta$income)
+
+plot(occdta$log_income,
+     occdta$perceivedprestige,
+     col = plotColour,
+     main = "log(income) against perceived prestige",
+     xlab = "log(income)",
+     ylab = "perceived prestige",
+     pch = 16)
+
+abline(lm(perceivedprestige ~ log(income), data = pmt),col = "red")
+abline(lm(perceivedprestige ~ log(income), data = bc),col = "blue4")
+abline(lm(perceivedprestige ~ log(income), data = wc),col = "green")
+
+legend('topleft',inset = 0.05, c("pmt","bc","wc"),lty=1, col = c("red","blue4","green"))
+
+# Based on the scatter plot, pmt occupation workers have a higher perceived prestige compared to wc occupation workers, where blue collar occupation workers have the lowest perceived prestige.
+
+# Main Effects
+# log(income): 
+# As log(income) increases, perceived prestige increases, which is indicated by the positive slope of both lines. 
+
+# Type of occupation: 
+# The slopes of the lines indicate the degree of perceived prestige based on the type of occupation. The blue line (bc) is steeper, meaning that for bc occupation workers, a higher income has a greater impact on perceived prestige as compared to pmt and wc occupation workers with less steep lines. 
+
+# However, the plot shows that pmt occupation workers have the highest perceived prestige as compared to bc and wc occupation workers for the same log(income) level.
+
+# Interaction Effect (log(income) * type)
+# Difference in the slopes of the blue, red and green lines indicates an interaction between 
+# log(income) and type. 
+# For bc occupation workers, as log(income) increases, their perceived prestige increases more rapidly 
+# compared to pmt and wc occupation workers. This implies that log(income) has a stronger effect on 
+# perceived prestige for bc occupation workers.
+ 
+```
+
+Q3(d) Fit a linear regression model which includes the log(income), 'type' and an interaction term between 'type' of occupation and log(income) on perceived prestige. What is the estimated effect of log(income) on perceived prestige for blue collar occupation? Show your mathematical workings clearly. How would you interpret the results? (3 marks)
+
+```{r q3d, echo=TRUE}
+
+mod4 <- lm(perceivedprestige ~ education + log(income) * type, data = occdta)  
+
+summary(mod4)
+
+# For bc occupation, for each unit of increase in log(income), the perceived prestige is expected to increase by 8.5690.
+
+# perceivedprestige = b0 + b1education + b2type + b3log(income) * type
+# 
+# Coefficient on log(income) * type : 8.5690  
+# If the log(income) of a customer increases by one unit, 
+# it is associated with an increase in perceived prestige by 
+# b1 + b3log(income) * type (-35.6567 + 8.5690  * type), 
+# holding all other variables constant. 
+
+# The estimated effect on perceived prestige = −35.6567 + 3.2107⋅(education)+(−82.7757)+(6.3647+8.5690)⋅log(income))
+
+```
+
+Q3(e) Successfully debug the Rmarkdown file and produce a HTML for submission. (1 mark)
+
+### 

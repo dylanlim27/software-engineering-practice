@@ -1,0 +1,671 @@
+---
+date: 'Due by 14 Oct 2024, 9:00 AM'
+output: html_document
+editor_options: 
+  markdown: 
+    wrap: 72
+---
+
+## Introduction to R Markdown
+
+In the first half of the course, you were getting familiar with writing
+R code (in individual `xxx.R` files) and also starting on using
+RMarkdown for professional-grade text processing with embedded R
+computations.
+
+In this second half of the course, we will use RMarkdown exclusively to
+RMarkdown below.
+
+You can open R Markdown documents in RStudio as well. You should see a
+little command called "Knit", which allows you to "knit" the entire R
+Markdown file into a HTML document, or a PDF document, or a MS Word
+Document (note that for PDF, Tex distribution is needed; for MS Word, MS
+Word needs to be installed on your system).
+
+R Markdown is handy because it allows you to embed code and writeup into
+the same document, and it produces presentable output, so you can use it
+to generate reports from your homework, and, when you eventually go out
+to work in a company, for your projects.
+
+Here's how you embed a "chunk" of R code.
+
+```{r example-chunk, echo=TRUE}
+1+1
+```
+
+After the three apostrophes, you'll need `r`, then you can give the
+chunk a name. Please note that **names have to be single-word and no
+space is allowed**. Also, names have to be unique, that is, every chunk
+needs a **different** name. You can give chunks names like:
+
+-   `chunk1`
+-   `read-in-data`
+-   `run-regression`
+
+Or, those that help you with homework:
+
+-   `q1a-read-in-data`
+-   `q1b-regression`
+
+These names are for you to help organize your code. (In practice it will
+be very useful when you have files with thousands of lines of code...).
+After the name of the chunk, you can give it certain options, separated
+by commas. I will highlight one important option.
+
+-   `echo=TRUE` means the code chunk will be copied into the output
+    file. For homework purposes, **always** set `echo=TRUE` so we know
+    what code you wrote. When you go out to work in a company and you
+    want to produce professional-looking reports, feel free to set it to
+    FALSE.
+
+There is a bit more syntax to learn using the R Markdown, but we don't
+need you to be an expert in R Markdown (although we do expect
+proficiency in R!). Hopefully, you can copy all the R Markdown syntax
+you need from the templates we provide.
+
+Note about **working directory** in R Markdown. If you do not specify
+your working directory via `setwd('...')`, and you hit "Knit", the
+document will assume that the working directory is the directory that
+the `.rmd` file is in. Thus, if your rmd is in `XYZ/folder1/code.rmd`
+and your dataset is `XYZ/folder1/data.csv`, then you can simply run
+`d0 = read.csv('data.csv')` without running `setwd()`.
+
+## Submission Instructions
+
+-   Select `output: html_document`.
+-   I would also recommend you to play with PDF file using pdf_document
+    for your own benefit (LaTex needs to be installed).
+-   Include all code chunks, so include `echo=TRUE` in all chunks.
+-   Replace the placeholder text, "Type your answer here.", with your
+    own.
+-   Submit *only* the required question for grading (Part 2:
+    Submission). You can delete everything else for that submission.
+    Remember to include any `library('package_name')` statements that
+    you'll need to run your code and future reproduction.
+-   Rename your R Markdown file `T[X]_[MatricNumber].rmd`, and the
+    output will automatically be `T[X]_[MatricNumber].html`.
+    -   for example, `T6_12345.html`
+        Linear Regression is "T6".
+-   Submit your both R Markdown file (.rmd) and HTML (.html) to Luminus
+    Submission Folder). We shall do the same for practical exam.
+-   **It is important to be able to code and produce your Rmarkdown
+    output file *independently*.** Keep in mind that you are responsible
+    for de-bugging and programming in the final exam.
+
+## Preparation
+
+```{r load-libraries, echo=TRUE, message=FALSE, warning=FALSE}
+# load required packages
+library(dplyr)
+library(tidyr)
+library(car)
+library(ggplot2) # optional. we expect you to know base graphics, but allow ggplot if you find it easier
+```
+
+## Part One: Lab-Session Completion and Discussion
+
+-   Dataset required: `WorldBankData.csv`
+
+(Note: This dataset comes from a publically available dataset from The
+World Bank.
+<https://databank.worldbank.org/source/world-development-indicators>.)
+
+First, load in the dataset for this question. There are 8 variables in
+this real-world dataset, from 258 countries in 2016/2017:
+
+-   `Country.Name.Name`: name of country
+-   `Country.Code`: code given to country
+-   `Human.Capital.Index`: unitless number that goes from 0 to 1.
+-   `GDP.per.capita.PPP` in US Dollar. This is GDP per capita, but
+    taking into account the purchasing power of the local currency, by
+    comparing how much it costs to buy a basket of goods (e.g. food)
+    compared to the reference currency (USD). (PPP stands for Purchasing
+    Power Parity)
+-   `Health.Expenditure.per.capita` in US Dollar.
+-   `Tertiary.Education.Expenditure.per.student` in US Dollar.
+-   `Population`. - `Life.Expectancy.at.birth` in years.
+-   `Diabetes.Prevalence` in units of % of population ages 20 to 79.
+-   `Years.of.Compulsory.Education` in years.
+
+Being a data set in real world, there are lots of missing data. Be wary
+of this!
+
+```{r q1-read-dataset, echo=TRUE}
+dta_wb = read.csv('WorldBankData.csv')
+```
+
+### Section A: Question 1
+
+First, let's investigate `Human.Capital.Index`. As noted by Prime
+Minister Lee in his 2019 National Day Rally, Singapore topped the world
+on this Human Capital Index in 2018. Let's try to see what are some of
+the possible variables that correlate with this.
+
+(1a) Start off by plotting `Human.Capital.Index` (on the y-axis) versus
+`GDP.per.capita.PPP` on the x-axis. Why are we constructing this plot?
+What do you notice? What type of variable relationship exists? Is it
+linear?
+
+```{r q1a, echo=TRUE}
+
+plot(dta_wb$GDP.per.capita.PPP,
+     dta_wb$Human.Capital.Index,
+     main = "Human Capital Index against GDP per Capita",
+     xlab = "GDP per Capita",
+     ylab = "Human Capital Index")
+
+# We are constructing this plot to determine the relationship between human capital index and GDP per capita. I notice that the relationship is logarithmic where as x increases, the rate of x increase diminishes as x gets larger. The relationship is not linear.
+
+# GDP per capita is correlatedwith Human Capital Index, such that countries with  higher GDP per capita also tend to have higher Human Capital Index. However, the relationship does notseem to be linear.
+```
+
+(1b) What type of transformation could you apply? Try a few functions
+that were shown in class: `x^2, x^3, ...`, `exp(x)`, `log10(x)`. Make a
+plot that shows a linear relationship, and describe what you did.
+
+For fun: add code into your plot to highlight the dot that represents
+Singapore.
+
+```{r q1b, echo=TRUE}
+
+plot((dta_wb$GDP.per.capita.PPP)^2,
+     dta_wb$Human.Capital.Index,
+     main = "Scatter plot of GDP per Capita and Human Capital Index",
+     xlab = "GDP per Capita",
+     ylab = "Human Capital Index")
+
+plot((dta_wb$GDP.per.capita.PPP)^3,
+     dta_wb$Human.Capital.Index,
+     main = "Scatter plot of GDP per Capita and Human Capital Index",
+     xlab = "GDP per Capita",
+     ylab = "Human Capital Index")
+
+plot(log10(dta_wb$GDP.per.capita.PPP),
+     dta_wb$Human.Capital.Index,
+     main = "Scatter plot of GDP per Capita and Human Capital Index",
+     xlab = "GDP per Capita",
+     ylab = "Human Capital Index")
+
+dta_wb$logGDP = log10(dta_wb$GDP.per.capita.PPP)
+
+#ggplot with highlighted data point
+
+ggplot(dta_wb, aes(x=logGDP, y=Human.Capital.Index)) + ggtitle("Human Capital Index against log GDP per capital PPP") + xlab("log (GDP per capital PPP)") + ylab("Human Capital Index") + geom_point() + 
+  geom_point(data=subset(dta_wb, dta_wb$Country.Name == "Singapore"), color = "red") +
+  geom_text(data=subset(dta_wb, dta_wb$Country.Name == "Singapore"),
+            aes(label=Country.Name), vjust = -1.0, hjust = 0.8, color = "red") +
+  ylim(0.2,1.0) + theme_bw()
+  
+# The plot that shows a linear relationship is when log10 is applied to x. This is a linear log10 transformation.
+
+# We see an exponential trend, similar to an example in the lecture slides. There may be several possible transformations to get a linear trend. If we apply the base 10 logarithm to GDP per capita, we find that there now seems to be a linear relationship between Human Capital Index and log-GDP-per-capita. Note, natural log also acceptable, but less interpretable in this case. If log10 GDP 4.0, then we know that GDP is 10^4 is $10,000.
+
+```
+
+(1c) Now that you have a plot of a linear relationship, run a linear
+regression using `lm()`, predicting `Human Capital Index`. Run
+`summary()` on the `lm` object to produce an output table. Interpret the
+output of the `lm()`. What do the `b` regression coefficients estimates
+mean? (Interpret them "in English" and try to make sense of the numbers,
+even if they might seem weird at first. How many countries made it into
+this regression? (What happened to the rest?) Comment on the
+goodness-of-fit statistics.
+
+```{r q1c, echo=TRUE}
+
+logGDP = log10(dta_wb$GDP.per.capita.PPP)
+
+fit_lm = lm(Human.Capital.Index ~ logGDP, data = dta_wb)
+
+summary(fit_lm)
+
+# The Intercept(b0)is-0.432.This suggests that the average Human Capital Index for a country with log10 GDP of is -0.432.(However, realistically the HCI should be between 0 and 1)
+
+# regression coefficient estimate(b1) is 0.246. When log10 GDP of a country increases by 1 unit (i.e., GDP of a country increases by 10 times), it’s associated with (we expect to see) an increase in the Human Capital Index by 0.246 on the average
+
+# Is “log10 GDP” a significant predictor? We can reject the null hypothesis H0:𝛽1 = 0(note the notation) Notice: that t-value is very large and p-value is very small. Since p-value = 2e-16 < 0.05 at 5% level of significance i.e., the population slope parameter of log10 GDP is statistically significantly different from zero.
+
+# Data contains 258 countries.
+
+# Use (nrow(dta_wb)) to see how many countries are present in the data set. 101 observations were deleted due to missingness of an imbalanced data set. Hence, 157 countries are used in the regression analysis.
+
+# Degrees of freedom. n - 2 = 157-2 = 155 degrees of freedom (one independent variable log10 GDP and an intercept)
+
+# Goodness-of-fit statistics. We have some unexplained variance. R-squared is 0.746. Model explains almost 75% of the total variation in Human Capital Index. RSE is 0.0767. This is still acceptable given that the scale of the Human Capital Index is from 0 to 1
+```
+
+### Section A: Question 2
+
+-   Dataset required: `WorldBankData.csv`
+
+Let's look at another set of variables in the same dataset. This time,
+let's consider `Health.Expenditure.per.capita`, `Diabetes.Prevalence`,
+and `Life.Expectancy.at.birth`.
+
+(2a) If you had to design a predictive hypothesis with these three
+variables, what would it be? Which would be your dependent variable, and
+which would be your independent variables? Justify your answer. (Note,
+there is no necessarily "right" or "wrong" answer for this question, as
+is the case in real life, but there are more justifiable answers that
+you would feel more comfortable putting up to your boss!)
+
+
+```{r q2a, echo=TRUE}
+
+# Independent variable would be health expenditure per capita, dependent variable would be diabetes prevalence.
+
+# Independent variable would be health expenditure per capita, dependent variable would be life expectancy at birth.
+
+# Life.Expectancy.at.birth: Yes, it can be used as an outcome variable. We might seek to increase Life.Expectancy.At.Birth as a goal, especially if that is something of importance to society.
+
+# Health.Expenditure.per.capita: Health.Expenditure.per.capita is potentially a policy variable that can be controlled by government. That should be a predictor / independent variable to help create policies. Question: Could changing health expenditure improve the outcome variable, life expectancy?
+
+# Diabetes.Prevalence: Yes, Diabetes.Prevalence could also be an outcome that one would want to predict. If it’s just between Diabetes.Prevalence and Health.Expenditure.per.capita, I can definitely see Diabetes.Prevalence being the outcome variable. However, if we also have Life.Expectancy.at.birth, it makes more sense if Diabetes.Prevalence predicts Life.Expectancy.at.birth, than the other way around.
+
+```
+
+(2b) Plot the bivariate relationships between these three variables. (In
+other words, plot x-y scatterplots. There are 3 variables, so you'll
+need 3 scatterplots.) Please also apply the same transformation in (1b)
+to `Health.Expenditure.per.capita`. Comment on the relationship between
+the variables.
+
+```{r q2b, echo=TRUE}
+
+plot(dta_wb$Life.Expectancy.at.birth,
+     log10(dta_wb$Health.Expenditure.per.capita),
+     main = "Life Expectancy at Birth against Health Expenditure per Capita",
+     xlab = "Life Expectancy at Birth",
+     ylab = "log(Health Expenditure per Capita)")
+
+plot(dta_wb$Life.Expectancy.at.birth,
+     dta_wb$Diabetes.Prevalence,
+     main = "Life Expectancy at Birth against Diabetes Prevalence",
+     xlab = "Life Expectancy at Birth",
+     ylab = "Diabetes Prevalence")
+
+plot(log(dta_wb$Health.Expenditure.per.capita),
+     dta_wb$Diabetes.Prevalence,
+     main = "Diabetes Prevalence against log(Health expenditure per capita",
+     xlab = "log(Health expenditure per capita)",
+     ylab = "Diabetes Prevalence")
+
+```
+
+(2c) Run a multiple regression predicting `Life.Expectancy.at.birth`
+using the other two variables. Interpret the coefficients, spelling out
+what the numbers mean. Comment on your answers.
+
+```{r q2c, echo=TRUE}
+
+summary(lm(Life.Expectancy.at.birth ~ log10(Health.Expenditure.per.capita) + Diabetes.Prevalence, dta_wb))
+
+# Significant predictors. 
+  # Log-Health Expenditure and Diabetes prevalence are statistically significant predictors of Life Expectancy.
+
+# Interpretation of the intercept
+  # • In a country where log-Health expenditure equals to 0 and diabetes prevalence equals to 0, life expectancy is 39.6 years on the average
+
+# Log-Health Expenditure per capita
+  # • Every unit increase of log-Health Expenditure per capita (i.e., increased Health Expenditure by 10x) is associated with an increase in life expectancy by 10.7 years on average, holding all other variables constant.
+  # • Note p-value is very small,(2e-16 < 0.05), thus we can reject H0: population slope parameter of log Health Expenditure per capita = 0. 
+
+# Diabetes prevalence
+  # • Why is a one unit (in terms of %) increase in Diabetes prevalence associate with an increase in life expectancy by 0.24 years?
+  # • This could be due to external factors that are not in our model. For example, perhaps countries that are more affluent have access to more sugary foods, and thus may experience higher rates of diabetes. The affluent countries could also have access to better healthcare and hence may enjoy longer life expectancies
+
+```
+
+You will investigate the assumptions in linear regression and use plots
+which are important diagnostic tools to check whether the assumptions
+underlying linear regression are met. Here, you will assess the validity
+conditions by examining the residuals and explore if applying
+transformations to variables can achieve linearity.
+
+-   Dataset: `Dia.csv`
+
+-   There are 8 attributes in each case of the dataset.
+
+-   The description of the variables are :
+
+    -   row: row identifier
+    -   carat: weight of the diamond
+    -   cut: quality of the cut
+    -   color: diamond colour, from D (best) to J (worst)
+    -   clarity: a measurement of how clear the diamond is (I1 (worst),
+        SI2, SI1, VS2, VS1, VVS2, VVS1, IF (best))
+    -   depth: total depth percentage
+    -   table: width of top of diamond relative to widest point
+    -   price: in US dollars
+
+(1a) Plot the Residuals vs. Fitted plot for the multivariate regression
+model with *price* as the response and the predictors: *carat, cut,
+clarity* and *color*. Interpret the plot by relating it to the
+assumptions of regression analysis. (2 points)
+
+```{r Bq1-read-dataset, echo=TRUE}
+dia_wb = read.csv('Dia.csv')
+```
+
+```{r BQ1a, echo=TRUE}
+
+diamonds.lm<- lm(price ~ carat + cut + clarity + color, data = diamonds)
+
+plot(diamonds.lm,1)
+
+# This plot of residuals versus plots shows two difficulties.
+
+# How unequal error variances show up?
+  # The residuals appears to be increasing in fitted value.   
+  # There is a clear indication of Heteroskedasticity. 
+
+# How a non-linearity show up?
+  # Any systematic (non-random) pattern is sufficient to suggest that the regression      function is not linear.
+
+  # The residuals depart from 0 insome systematic manner, e.g. being positive for small x values, and positive or negative again for large x values.
+
+```
+
+(1b) Plot the Normal Q-Q plot. What is its purpose? Interpret the plot
+and relate it to the assumptions of regressession analysis. (1 point)
+
+Plot the scatter plots of carat, cut, clarity, color `price`. Consider
+using the scatter plot matrix or pairs() function. What type of
+relationship exists between the variables? Is it linear?
+
+```{r BQ1b, echo=TRUE}
+
+plot(diamonds.lm,2)
+
+# Normal QQ plot
+  # The purpose is to check for normality of the residuals or errors from the Q-Q plot
+
+  # The residuals appear highly nonnormal. Both the lower tail and upper tail are heavier than we would expect under normality. This may be due to the non-constant variance issue we observed in the Residuals vs. Fitted plot.
+
+# In the scatter plot, changes in the predictor, carat, causes an exponential change in the response, price. 
+
+# By applying a natural logarithm transformation to both the predictor and response variable in our model we can satisfy the key assumptions in the linear model
+
+```
+
+Perform a ***log-transformation*** on both the price and carat
+variables, such as log(price) and log(carat). In regression modeling,
+the natural log is preferred to maintain consistency with standard
+practices and interpretations.
+
+(1c) Plot the Residuals vs. Fitted plot for the transformed multivariate
+regression model. Interpret the plot and how has the log-transformation
+changed the residuals? (1 point)
+
+```{r BQ1c, echo=TRUE}
+
+logdiamonds.lm<- lm(log10(price) ~ log10(carat) + cut + clarity + color, data = diamonds)
+
+plot(logdiamonds.lm,1)
+
+# Ideally, the residual plot will show no discernible pattern
+
+# There remains very slight indication of non-linearity in the Residual vs Fitted plot. The linearity assumption is reasonably satisfied.
+
+# The non-constant variance (heteroskedasticity) issue appears to have been addressed by the variable transformations.
+
+```
+
+(1d) Plot the Normal Q-Q for the transformed multivariate regression
+model. Interpret the plot and how has the log-transformation changed
+this plot? (1 point)
+
+
+```{r BQ1d, echo=TRUE}
+
+logdiamonds.lm<- lm(log10(price) ~ log10(carat) + cut + clarity + color, data = diamonds)
+
+plot(logdiamonds.lm,2)
+
+# The Normal QQ plot indicates that the residuals have a heavier tailed distribution.
+
+# Although there is some abnormality in the ends, but since we have a very large sample size this should not cause problems for inference.
+
+```
+
+## Part Two: Assignment Submission (Total 20 points)
+
+
+-   In this assignment, you will perform linear regression analysis
+    using the Automobile dataset.
+    -   Dataset: `Automobile.csv`
+-   There are 9 attributes in each case of the dataset. The description
+    of the variables are :
+    -   **mpg :** miles per gallon
+    -   **cylinders :** Number of cylinders between 4 and 8
+    -   **displacement :** Engine displacement (cu. inches)
+    -   **horsepower :** Engine horsepower
+    -   **mass :** Vehicle weight (kg)
+    -   **acceleration :** Time to accelerate from 0 to 60 mph (sec.)
+    -   **year :** Model year (modulo 100)
+    -   **origin :** Origin of car (1. American, 2. European, 3.
+        Japanese)
+    -   **name :** Vehicle name
+
+**Section I :** ***Before attempting this section, it is advisable to
+have an understanding of key concepts for simple linear regression.***
+
+```{r q3-read-dataset, echo=TRUE}
+dta_am = read.csv('Automobile.csv')
+```
+
+(3a) Perform a simple linear regression with 'mpg' as the response
+variable and 'horsepower' as the predictor. Save the model as 'mod1'. (1
+point)
+
+```{r q3a, echo=TRUE}
+
+mod1 = lm(mpg ~ horsepower, data = dta_am)
+```
+
+(3b) Plot a scatter plot of 'mpg' against 'horsepower'. Use the abline (
+) function to display the ordinary least squares regression line. Write
+the mathematical equation of the fitted regression line based on the
+model. (1 point)
+
+```{r q3b, echo=TRUE}
+
+plot(dta_am$horsepower,
+     dta_am$mpg,
+     main = "MPG against horspower",
+     xlab = "horsepower",
+     ylab = "MPG ")
+
+abline(mod1, col = "red", lwd = 2)
+
+summary(mod1)
+
+# Mathematical equation: MPG = β0 + β1 × Horsepower. Where β0 is the constant term, β1 is the coefficient of horsepower. 
+```
+
+(3c) Analyse the goodness-of-fit statistics for your simple linear
+regression model. Specifically, provide the R-squared statistic and the
+Residual Standard Error. Interpret both of these values in the context
+of your simple linear regression model. (2 points)
+
+```{r q3c, echo=TRUE}
+
+# Degrees of freedom: 390 degrees of freedom
+
+# Goodness-of-fit statistics. We have some unexplained variance. R-squared is 0.5797. Model explains almost 58% of the total variation in mpg is explained by the horsepower of cars. This indicates a moderately strong relationship between horsepower and mpg, but nearly 42% of the variability in mpg remains unexplained by the model, suggesting that other factors besides horsepower influence fuel efficiency.
+
+# RSE is 5.067. This means that the typical difference between the observed and predicted mpg values is about 5.07 miles per gallon. This error is relatively high, implying that the accuracy of the predictions is not acceptable and still leaves room for improvement.
+
+```
+
+**Section II*:***
+
+***Before proceeding, make sure you have a clear understanding of
+multivariate regression concepts.***
+
+Fit a multiple linear regression model named mod.multivariate, with mpg
+as the response variable and cylinders, displacement, horsepower, mass,
+acceleration, year, and origin as the independent variables. Use the
+summary() function to display the results of the regression model.
+
+Based on the regression output, answer the following questions:
+
+(3d) State the null and alternative hypotheses for investigating the
+association between the predictor 'acceleration' and the response 'mpg'
+clearly. (1 point)
+
+```{r q3d, echo=TRUE}
+
+mod.multivariate <- lm(mpg ~ cylinders + displacement + horsepower + mass + acceleration + year + origin, data = dta_am)
+
+summary(mod.multivariate)
+
+# H0: There is no association between the predictor acceleration and the response variable mpg
+
+# H1: There is an association between the predictor acceleration and the response variable mpg.
+
+```
+
+(3e) Conduct a hypothesis test at a suitable level of significance to
+evaluate the association stated in (3d). Provide a clear conclusion
+based on your findings. (2 points)
+
+```{r q3e, echo=TRUE}
+
+# Conduct a t-test to determine whether acceleration contributes significantly to explaining the variability in mpg.
+
+# Based on the regression output, at a 5% significance level, the p-value for acceleration = 0.3509. Since the p-value is greater than 0.05, we fail to reject the null hypothesis as there is not sufficient evidence to conclude that there is a significant association between acceleration and mpg in the model. 
+
+# Based on the regression output, the t value of 0.934 is relatively small, indicating that the coefficient for acceleration is not far from zero in relation to its standard error. 
+
+```
+
+(3f) Using the multivariate regression model, calculate and interpret
+the 95% confidence interval for the population regression coefficient of
+'acceleration'. (2 points)
+
+```{r q3f, echo=TRUE}
+
+conf_intervals <- confint(mod.multivariate, level = 0.95)
+
+acceleration_confint <- conf_intervals["acceleration", ]
+
+acceleration_confint
+
+# The interval [−0.0981,0.2757] indicates that we are 95% confident that the true population coefficient for acceleration lies between −0.0981 and 0.2757. Since the interval includes 0, it suggests that there is no statistically significant relationship between acceleration and mpg at the 5% significance level, as the effect could range from a small negative impact to a small positive impact. Thus, we cannot conclude that acceleration significantly affects mpg.
+
+```
+
+(3g) Does the confidence interval agree with your hypothesis test in?
+Justify your answer. (1 point)
+
+```{r q3g, echo=TRUE}
+
+# It agrees with my hypothesis test. 
+
+# The p-value obtained for the acceleration coefficient was 0.3509 which is greater than the significance level of 0.05. This led to the conclusion that we fail to reject the null hypothesis, indicating insufficient evidence to suggest a significant association.
+
+# The interval [−0.0981,0.2757] for the population regression coefficient of acceleration includes 0, suggesting that there is no statistically significant relationship between acceleration and mpg at the 5% significance level, as the effect could range from a small negative impact to a small positive impact. 
+
+# Thus, we cannot conclude that acceleration significantly affects mpg.
+
+```
+
+(3h) What is the predicted value of mpg associated associated with
+cylinders = 8, displacement = 300, horsepower = 98, weight = 3500,
+acceleration =18, year 92, orgin = 1? Provide both the 95% confidence
+interval and the 95% prediction interval for this prediction. Explain
+why the prediction interval has a larger range compared to the
+confidence interval.(2 points)
+
+```{r q3h, echo=TRUE}
+
+predictedmpgdata <- data.frame(
+  cylinders = 8,
+  displacement = 300,
+  horsepower = 98,
+  mass = 3500,
+  acceleration = 18,
+  year = 92,
+  origin = 1
+)
+
+conf_predictions <- predict(mod.multivariate, newdata = predictedmpgdata, interval = "confidence", level = 0.95)
+
+pred_predictions <- predict(mod.multivariate, newdata = predictedmpgdata, interval = "prediction", level = 0.95)
+
+results <- cbind(conf_predictions, pred_predictions)
+results
+
+# The average mpg for a car with the specified characteristics is estimated to be −2.27, with a 95% confidence interval ranging from −7.04 to 2.50. For an individual observation, the predicted mpg is −2.27, where the 95% prediction interval ranges from −10.47 to 5.93.
+
+# The prediction interval has a larger range as it includes both the uncertainty in estimating the population mean (like the confidence interval) and the additional variability of individual responses around that mean. Since individual observations typically have more variability than the average response, the prediction interval is wider to capture this variability
+```
+
+(3i) Using the model you fitted mod.multivariate, generate the ANOVA
+table using the anova() function in R.
+
+-   Report the Sum of Squares for Regression (SSR) and Sum of Squares
+    for Error (SSE) from the ANOVA table.
+
+-   Provide the calculated F-statistics value using the ANOVA table and
+    show your workings clearly. (3 points)
+
+```{r q3i, echo=TRUE}
+
+anova_table <- anova(mod.multivariate, data = dta_am)
+
+anova_table
+
+# SSR = 14403.1 + 979.0 + 388.4 + 1082.3 + 0.0 + 2276.0 + 271.6 =  19,400.4
+# SSE = 4418.6
+
+# MSR = SSE/n of predictors = 19400.4/7 = 2771.49 (2dp)
+# MSE = SSE/residuals = 4418.6/384 = 11.51 (2dp)
+# F = MSR/MSE = 2771.49/11.51 = 240.79 (2dp)
+
+# The SSR and SSE values of 19,400.4 and 4418.6 respectively indicate a good model fit, as the model explains a substantial portion of the variability in mpg. The significant F-statistic of 240.79 reinforces the conclusion that at least one of the predictors is a meaningful contributor to the model.
+
+```
+
+**Section III*:*** ***Now, let us examine common problems with this
+regression model***
+
+(3j) Generate diagnostic plots of the linear regression fit,
+specifically Residuals vs. Fitted plot and Normal Q-Q plot. Identify and
+discuss any issues observed in the diagnostic plots. (2 points)
+
+```{r q3j, echo=TRUE}
+
+plot(mod.multivariate,1)
+
+plot(mod.multivariate,2)
+
+# The residuals appears to be increasing in fitted value. There is a clear indication of Heteroskedasticity. 
+
+# The systematic (non-random) pattern is sufficient to suggest that the regression function is not linear. The residuals depart from 0 in some systematic manner, e.g. being positive for small x values, and positive or negative again for large x values.
+
+# The Normal QQ plot indicates that the residuals have a heavier upper tailed distribution. Although there is some abnormality in the ends, but since we have a very large sample size this should not cause problems for inference.
+```
+
+It's a useful practice to transform the variable to it's (natural) log
+form when doing the regression. Use natural log for (3k).
+
+(3k) Perform a regression analysis using log-log transformation for the
+predictor variables and the response variable. Generate the Residuals
+vs. Fitted plot for this model. Explain how this log-log transformation
+addresses issues identified in (3j). Note: All predictor variables
+should be log transformed. (2 points)
+
+```{r q3k, echo=TRUE}
+
+mod.multivariatelog <- lm(log(mpg) ~ log(cylinders) + log(displacement) + log(horsepower) + log(mass) + log(acceleration) + log(year) + log(origin), data = dta_am)
+
+plot(mod.multivariatelog,1)
+
+# The residual plot will shows no discernible patterns. Log transformation helped to normalize the distribution of residuals by pulling in extreme values, which resulted in can a better fit and valid inference based on normality assumptions compared to the plot in 3j. This indicates that the log-log transformation has improved the fit and addressed previous issues with linearity and the non-constant variance (heteroskedasticity).
+
+```
+
+(3l) Successfully debug the Rmarkdown file and produce a HTML for
+submission. (1 point)

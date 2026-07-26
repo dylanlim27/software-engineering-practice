@@ -1,0 +1,191 @@
+---
+date: 'Due on 21 Oct 2024, 9:00 AM'
+output: html_document
+---
+
+## Preparation
+
+```{r load-libraries, echo=FALSE, warning = FALSE, message = FALSE}
+# load required packages
+# install any package below if it's first time loaded in your computer.
+library(dplyr)
+library(tidyr)
+library(ggplot2) # optional. we expect you to know base graphics, but allow ggplot if you find it easier
+```
+
+## Part Two: Assignment Submission (To be submitted - 20 marks )
+
+### Question 3 (Total 20 marks)
+
+
+
+-   Dataset required: occupations.csv
+
+First, load in the data for this question. There are 98 observations. Key variables are listed below:
+
+-   occupation: The name or code of the occupation
+
+-   education: Average education of the occupational incumbents, in years
+
+-   income: Average income of incumbents in dollars
+
+-   women: Percentage of incumbents who are women
+
+-   perceivedprestige: Pineo-Porter prestige score for occupation from a mid-1960s social survey
+
+-   census: Canadian Census occupational code
+
+-   type: Occupation type. Categories include: bc: Blue Collar pmt: Professional, Managerial, and Technical and wc: White Collar
+
+```{r q3-read-dataset, echo=TRUE}
+occdta <- read.csv("occupations.csv")
+```
+
+**Section I :**
+
+***Before attempting this section, it is advisable to have an understanding of key concepts in other considerations such as quantitative independent variables for regression analysis.***
+
+Q3(a) Provide the R code to convert the 'type' variable to a factor in R. Ensure that the category "wc" (white collar) is set as the reference group. (5 marks)
+
+-   Write R code to identify and list all unique values of the 'type' variable.
+
+-   Provide a frequency count of each category in a table format using R.
+
+-   Check and write down the dummy variable coding used by R for the 'type' variable.
+
+```{r q3a, echo=TRUE}
+
+unique(occdta$type)
+
+occdta$type <- factor(occdta$type,levels = c("wc","bc","pmt"))
+occdta$type <- relevel(occdta$type, ref = "wc")  
+
+type_frequency <- table(occdta$type)
+type_frequency
+
+contrasts(occdta$type)
+
+```
+
+Q3(b) Fit a linear regression model with `perceivedprestige` as the dependent variable and 'education', log(income), and 'type' as the independent variables. Save it as mod2. (6 marks)
+
+-   Provide and interpret the regression coefficient estimate for the dummy variable `typebc` in the given context.
+
+-   Provide and interpret the regression coefficient estimate for the dummy variable `typepmt` in the given context.
+
+-   Assess the statistical significance of the `typebc` and `typepmt` regression coefficient estimates individually. Explain what its significance reveals. Support your answer with statistical evidence.
+
+```{r q3b, echo=TRUE}
+
+
+mod2 <- lm(perceivedprestige ~ education + log(income) + type, data = occdta)    
+
+summary(mod2)
+
+# typebc) 1.4394: Average increase of 1.4394 or (difference) in perceived prestige for bc (blue collar) occupation workers compared to wc occupation workers.
+
+# typepmt) 8.1903: Average increase of 8.1903 or (difference) in perceived prestige for pmt (professional, managerial, and technical collar) occupation workers compared to wc occupation workers.
+
+# However, for typebc, p-value = 0.5465, for the dummy variable ‘typebc’ is 
+# more than 0.05 (very large). This indicates that there isn't enough statistical evidence of a real difference in perceived prestige between bc occupation workers and  and wc occupation workers.
+
+# However, for typepmt, p-value = 0.0021, for the dummy variable ‘typepmt’ is 
+# less than 0.05 (very small). This indicates that there is enough statistical evidence of a real difference in perceived prestige between bmt occupation workers and and occupation wc workers.
+
+```
+
+**Section II :**
+
+***Before attempting this section, it is advisable to have an understanding of key concepts in other considerations such as interaction terms etc. for regression analysis.***
+
+Q3(c) Change the reference group of the type variable to "pmt" (professional, managerial, and technical collar).Rerun the regression model with the new reference category. (5 marks)
+
+-   Ensure that your dataset is subset by each `type` category
+
+-   Use different colors to distinguish each `type` category (`wc`, `bc`, `pmt`) in the scatterplot
+
+-   Fit separate linear regression lines for each `type` category. The `perceivedprestige`' should be the dependent variable and `log(income)` as the independent variable for your linear regression lines. Ensure that each regression line is color-coded to match the data points.
+
+-   Add a legend to the plot to identify each `type` category.
+
+-   Consider the slopes of the lines to assess interaction effects.
+
+-   Analyze how the relationship between `log(income)` and `perceivedprestige` varies across different `type` categories based on the regression lines, such as main effects and any potential interaction effects.
+
+```{r q3c, echo=TRUE}
+
+occdta$type <- relevel(occdta$type, ref = "pmt")  
+
+contrasts(occdta$type)
+
+mod3 <- lm(perceivedprestige ~ education + log(income) + type, data = occdta)    
+
+summary(mod3)
+
+pmt <- subset(occdta, type == "pmt")
+bc <- subset(occdta, type == "bc")
+wc <- subset(occdta, type == "wc")
+
+plotColour <- ifelse(occdta$type == "pmt", "red", ifelse(occdta$type == "bc", "blue4", "green"))
+
+occdta$log_income <- log(occdta$income)
+
+plot(occdta$log_income,
+     occdta$perceivedprestige,
+     col = plotColour,
+     main = "log(income) against perceived prestige",
+     xlab = "log(income)",
+     ylab = "perceived prestige",
+     pch = 16)
+
+abline(lm(perceivedprestige ~ log(income), data = pmt),col = "red")
+abline(lm(perceivedprestige ~ log(income), data = bc),col = "blue4")
+abline(lm(perceivedprestige ~ log(income), data = wc),col = "green")
+
+legend('topleft',inset = 0.05, c("pmt","bc","wc"),lty=1, col = c("red","blue4","green"))
+
+# Based on the scatter plot, pmt occupation workers have a higher perceived prestige compared to wc occupation workers, where blue collar occupation workers have the lowest perceived prestige.
+
+# Main Effects
+# log(income): 
+# As log(income) increases, perceived prestige increases, which is indicated by the positive slope of both lines. 
+
+# Type of occupation: 
+# The slopes of the lines indicate the degree of perceived prestige based on the type of occupation. The blue line (bc) is steeper, meaning that for bc occupation workers, a higher income has a greater impact on perceived prestige as compared to pmt and wc occupation workers with less steep lines. 
+
+# However, the plot shows that pmt occupation workers have the highest perceived prestige as compared to bc and wc occupation workers for the same log(income) level.
+
+# Interaction Effect (log(income) * type)
+# Difference in the slopes of the blue, red and green lines indicates an interaction between 
+# log(income) and type. 
+# For bc occupation workers, as log(income) increases, their perceived prestige increases more rapidly 
+# compared to pmt and wc occupation workers. This implies that log(income) has a stronger effect on 
+# perceived prestige for bc occupation workers.
+ 
+```
+
+Q3(d) Fit a linear regression model which includes the log(income), 'type' and an interaction term between 'type' of occupation and log(income) on perceived prestige. What is the estimated effect of log(income) on perceived prestige for blue collar occupation? Show your mathematical workings clearly. How would you interpret the results? (3 marks)
+
+```{r q3d, echo=TRUE}
+
+mod4 <- lm(perceivedprestige ~ education + log(income) * type, data = occdta)  
+
+summary(mod4)
+
+# For bc occupation, for each unit of increase in log(income), the perceived prestige is expected to increase by 8.5690.
+
+# perceivedprestige = b0 + b1education + b2type + b3log(income) * type
+# 
+# Coefficient on log(income) * type : 8.5690  
+# If the log(income) of a customer increases by one unit, 
+# it is associated with an increase in perceived prestige by 
+# b1 + b3log(income) * type (-35.6567 + 8.5690  * type), 
+# holding all other variables constant. 
+
+# The estimated effect on perceived prestige = −35.6567 + 3.2107⋅(education)+(−82.7757)+(6.3647+8.5690)⋅log(income))
+
+```
+
+Q3(e) Successfully debug the Rmarkdown file and produce a HTML for submission. (1 mark)
+
+### 

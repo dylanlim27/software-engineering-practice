@@ -1,0 +1,259 @@
+---
+date: 'Due by 14 Oct 2024, 9:00 AM'
+output: html_document
+editor_options: 
+  markdown: 
+    wrap: 72
+---
+
+## Preparation
+
+```{r load-libraries, echo=TRUE, message=FALSE, warning=FALSE}
+# load required packages
+library(dplyr)
+library(tidyr)
+library(car)
+library(ggplot2) # optional. we expect you to know base graphics, but allow ggplot if you find it easier
+```
+
+## Part Two: Assignment Submission (Total 20 points)
+
+
+-   In this assignment, you will perform linear regression analysis
+    using the Automobile dataset.
+    -   Dataset: `Automobile.csv`
+-   There are 9 attributes in each case of the dataset. The description
+    of the variables are :
+    -   **mpg :** miles per gallon
+    -   **cylinders :** Number of cylinders between 4 and 8
+    -   **displacement :** Engine displacement (cu. inches)
+    -   **horsepower :** Engine horsepower
+    -   **mass :** Vehicle weight (kg)
+    -   **acceleration :** Time to accelerate from 0 to 60 mph (sec.)
+    -   **year :** Model year (modulo 100)
+    -   **origin :** Origin of car (1. American, 2. European, 3.
+        Japanese)
+    -   **name :** Vehicle name
+
+**Section I :** ***Before attempting this section, it is advisable to
+have an understanding of key concepts for simple linear regression.***
+
+```{r q3-read-dataset, echo=TRUE}
+dta_am = read.csv('Automobile.csv')
+```
+
+(3a) Perform a simple linear regression with 'mpg' as the response
+variable and 'horsepower' as the predictor. Save the model as 'mod1'. (1
+point)
+
+```{r q3a, echo=TRUE}
+
+mod1 = lm(mpg ~ horsepower, data = dta_am)
+```
+
+(3b) Plot a scatter plot of 'mpg' against 'horsepower'. Use the abline (
+) function to display the ordinary least squares regression line. Write
+the mathematical equation of the fitted regression line based on the
+model. (1 point)
+
+```{r q3b, echo=TRUE}
+
+plot(dta_am$horsepower,
+     dta_am$mpg,
+     main = "MPG against horspower",
+     xlab = "horsepower",
+     ylab = "MPG ")
+
+abline(mod1, col = "red", lwd = 2)
+
+summary(mod1)
+
+# Mathematical equation: MPG = β0 + β1 × Horsepower. Where β0 is the constant term, β1 is the coefficient of horsepower. 
+```
+
+(3c) Analyse the goodness-of-fit statistics for your simple linear
+regression model. Specifically, provide the R-squared statistic and the
+Residual Standard Error. Interpret both of these values in the context
+of your simple linear regression model. (2 points)
+
+```{r q3c, echo=TRUE}
+
+# Degrees of freedom: 390 degrees of freedom
+
+# Goodness-of-fit statistics. We have some unexplained variance. R-squared is 0.5797. Model explains almost 58% of the total variation in mpg is explained by the horsepower of cars. This indicates a moderately strong relationship between horsepower and mpg, but nearly 42% of the variability in mpg remains unexplained by the model, suggesting that other factors besides horsepower influence fuel efficiency.
+
+# RSE is 5.067. This means that the typical difference between the observed and predicted mpg values is about 5.07 miles per gallon. This error is relatively high, implying that the accuracy of the predictions is not acceptable and still leaves room for improvement.
+
+```
+
+**Section II*:***
+
+***Before proceeding, make sure you have a clear understanding of
+multivariate regression concepts.***
+
+Fit a multiple linear regression model named mod.multivariate, with mpg
+as the response variable and cylinders, displacement, horsepower, mass,
+acceleration, year, and origin as the independent variables. Use the
+summary() function to display the results of the regression model.
+
+Based on the regression output, answer the following questions:
+
+(3d) State the null and alternative hypotheses for investigating the
+association between the predictor 'acceleration' and the response 'mpg'
+clearly. (1 point)
+
+```{r q3d, echo=TRUE}
+
+mod.multivariate <- lm(mpg ~ cylinders + displacement + horsepower + mass + acceleration + year + origin, data = dta_am)
+
+summary(mod.multivariate)
+
+# H0: Baccelearation = 0
+
+# H1: Bacceleration != 0
+
+```
+
+(3e) Conduct a hypothesis test at a suitable level of significance to
+evaluate the association stated in (3d). Provide a clear conclusion
+based on your findings. (2 points)
+
+```{r q3e, echo=TRUE}
+
+# Conduct a t-test to determine whether acceleration contributes significantly to explaining the variability in mpg.
+
+# Based on the regression output, at a 5% significance level, the p-value for acceleration = 0.3509. Since the p-value is greater than 0.05, we fail to reject the null hypothesis as there is not sufficient evidence to conclude that there is a significant association between acceleration and mpg in the model. 
+
+# Based on the regression output, the t value of 0.934 is relatively small, indicating that the coefficient for acceleration is not far from zero in relation to its standard error. 
+
+```
+
+(3f) Using the multivariate regression model, calculate and interpret
+the 95% confidence interval for the population regression coefficient of
+'acceleration'. (2 points)
+
+```{r q3f, echo=TRUE}
+
+conf_intervals <- confint(mod.multivariate, level = 0.95)
+
+acceleration_confint <- conf_intervals["acceleration", ]
+
+acceleration_confint
+
+# The interval [−0.0981,0.2757] indicates that we are 95% confident that the true population coefficient for acceleration lies between −0.0981 and 0.2757. Since the interval includes 0, it suggests that there is no statistically significant relationship between acceleration and mpg at the 5% significance level, as the effect could range from a small negative impact to a small positive impact. Thus, we cannot conclude that acceleration significantly affects mpg.
+
+```
+
+(3g) Does the confidence interval agree with your hypothesis test in?
+Justify your answer. (1 point)
+
+```{r q3g, echo=TRUE}
+
+# It agrees with my hypothesis test. 
+
+# The p-value obtained for the acceleration coefficient was 0.3509 which is greater than the significance level of 0.05. This led to the conclusion that we fail to reject the null hypothesis, indicating insufficient evidence to suggest a significant association.
+
+# The interval [−0.0981,0.2757] for the population regression coefficient of acceleration includes 0, suggesting that there is no statistically significant relationship between acceleration and mpg at the 5% significance level, as the effect could range from a small negative impact to a small positive impact. 
+
+# Thus, we cannot conclude that acceleration significantly affects mpg.
+
+```
+
+(3h) What is the predicted value of mpg associated associated with
+cylinders = 8, displacement = 300, horsepower = 98, weight = 3500,
+acceleration =18, year 92, orgin = 1? Provide both the 95% confidence
+interval and the 95% prediction interval for this prediction. Explain
+why the prediction interval has a larger range compared to the
+confidence interval.(2 points)
+
+```{r q3h, echo=TRUE}
+
+predictedmpgdata <- data.frame(
+  cylinders = 8,
+  displacement = 300,
+  horsepower = 98,
+  mass = 3500,
+  acceleration = 18,
+  year = 92,
+  origin = 1
+)
+
+conf_predictions <- predict(mod.multivariate, newdata = predictedmpgdata, interval = "confidence", level = 0.95)
+
+pred_predictions <- predict(mod.multivariate, newdata = predictedmpgdata, interval = "prediction", level = 0.95)
+
+results <- cbind(conf_predictions, pred_predictions)
+results
+
+# The average mpg for a car with the specified characteristics is estimated to be −2.27, with a 95% confidence interval ranging from −7.04 to 2.50. For an individual observation, the predicted mpg is −2.27, where the 95% prediction interval ranges from −10.47 to 5.93.
+
+# The prediction interval has a larger range as it includes both the uncertainty in estimating the population mean (like the confidence interval) and the additional variability of individual responses around that mean. Since individual observations typically have more variability than the average response, the prediction interval is wider to capture this variability
+```
+
+(3i) Using the model you fitted mod.multivariate, generate the ANOVA
+table using the anova() function in R.
+
+-   Report the Sum of Squares for Regression (SSR) and Sum of Squares
+    for Error (SSE) from the ANOVA table.
+
+-   Provide the calculated F-statistics value using the ANOVA table and
+    show your workings clearly. (3 points)
+
+```{r q3i, echo=TRUE}
+
+anova_table <- anova(mod.multivariate, data = dta_am)
+
+anova_table
+
+# SSR = 14403.1 + 979.0 + 388.4 + 1082.3 + 0.0 + 2276.0 + 271.6 =  19,400.4
+# SSE = 4418.6
+
+# MSR = SSE/n of predictors = 19400.4/7 = 2771.49 (2dp)
+# MSE = SSE/residuals = 4418.6/384 = 11.51 (2dp)
+# F = MSR/MSE = 2771.49/11.51 = 240.79 (2dp)
+
+# The SSR and SSE values of 19,400.4 and 4418.6 respectively indicate a good model fit, as the model explains a substantial portion of the variability in mpg. The significant F-statistic of 240.79 reinforces the conclusion that at least one of the predictors is a meaningful contributor to the model.
+
+```
+
+**Section III*:*** ***Now, let us examine common problems with this
+regression model***
+
+(3j) Generate diagnostic plots of the linear regression fit,
+specifically Residuals vs. Fitted plot and Normal Q-Q plot. Identify and
+discuss any issues observed in the diagnostic plots. (2 points)
+
+```{r q3j, echo=TRUE}
+
+plot(mod.multivariate,1)
+
+plot(mod.multivariate,2)
+
+# The residuals appears to be increasing in fitted value. There is a clear indication of Heteroskedasticity. 
+
+# The systematic (non-random) pattern is sufficient to suggest that the regression function is not linear. The residuals depart from 0 in some systematic manner, e.g. being positive for small x values, and positive or negative again for large x values.
+
+# The Normal QQ plot indicates that the residuals have a heavier upper tailed distribution. Although there is some abnormality in the ends, but since we have a very large sample size this should not cause problems for inference.
+```
+
+It's a useful practice to transform the variable to it's (natural) log
+form when doing the regression. Use natural log for (3k).
+
+(3k) Perform a regression analysis using log-log transformation for the
+predictor variables and the response variable. Generate the Residuals
+vs. Fitted plot for this model. Explain how this log-log transformation
+addresses issues identified in (3j). Note: All predictor variables
+should be log transformed. (2 points)
+
+```{r q3k, echo=TRUE}
+
+mod.multivariatelog <- lm(log(mpg) ~ log(cylinders) + log(displacement) + log(horsepower) + log(mass) + log(acceleration) + log(year) + log(origin), data = dta_am)
+
+plot(mod.multivariatelog,1)
+
+# The residual plot will shows no discernible patterns. Log transformation helped to normalize the distribution of residuals by pulling in extreme values, which resulted in can a better fit and valid inference based on normality assumptions compared to the plot in 3j. This indicates that the log-log transformation has improved the fit and addressed previous issues with linearity and the non-constant variance (heteroskedasticity).
+
+```
+
+(3l) Successfully debug the Rmarkdown file and produce a HTML for
+submission. (1 point)

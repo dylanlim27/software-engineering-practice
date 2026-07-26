@@ -1,0 +1,557 @@
+---
+output: 
+  html_document: default
+---
+
+## Introduction to R Markdown
+
+R Markdown, is an extremely useful tool that professional data scientists and business analysts use in their day-to-day work.
+
+You can open R Markdown documents in RStudio as well. You should see a little command called "Knit", which allows you to "knit" the entire R Markdown file into a HTML document, or a PDF document, or a MS Word Document (note, for MS Word, you'll need MS Word installed on your system; for PDF, you need to have Tex/Latex distribution installed).
+
+R Markdown is nice to use simply because it allows you to embed both code and write-up into the same document, and it produces presentable output, so you can use it to generate reports from your homework, and, when you eventually go out to work in a company, for your projects.
+
+Here's how you embed a "chunk" of R code.
+
+```{r example-chunk, echo=TRUE}
+1+1
+```
+
+After the three apostrophes, you'll need `r`, then you can give the chunk a name. Please note that **CHUNK NAMES HAVE TO BE A SINGLE-WORD, NO SPACE ALLOWED**. Also, names have to be unique, that is, every chunk needs a **different** name (this has led to rendering failures in previous final exams). You can give chunks names like:
+
+- `chunk1`
+- `read-in-data`
+- `run-regression`
+
+or, what will help you with homework:
+
+- `load-library`
+- `q1.(a)` etc
+
+These names are for you to help organize your code. (In practice it will be very useful when you have files with thousands of lines of code...). After the name of the chunk, you can give it certain options, separated by commas. I will highlight one important option. 
+
+- `echo=TRUE` means the code chunk will be copied into the output file. For homework purposes, **ALWAYS** set `echo=TRUE` so we know what code you wrote. When you go out to work in a company and you want to produce nice looking reports, feel free to set it to FALSE.
+
+There is a lot to syntax to learn using the R Markdown, but we don't need you to be an expert in R Markdown (although we do expect proficiency in R!). Hopefully, you can copy all the R Markdown syntax you need from the templates we provide. 
+
+Note about *working directories* in R Markdown. If you do not specify your working directory via `setwd('...')`, and you hit `Knit`, the document will assume that the working directory is the directory that the `.rmd` file is in. Thus, if your rmd is in `XYZ/folder1/code.rmd` and your dataset is `XYZ/folder1/data.csv`, then you can simply run `d0 <- read.csv('data.csv')` without running `setwd()`.
+
+## Submission Instructions
+
+- Select `output: html_document`.
+- We would recommend that you play with the PDF file using pdf_document for your own benefit. We only require `html` format for assignments and exam.
+- Include all code chunks, so include `echo=TRUE` in all chunks.
+- Replace the placeholder text, "Type your answer here.", with the answer of your own.  (This is usually the descriptive and explanation part of your answer)
+- Submit *only* the required question for grading (Part 2: Submission). You can delete everything else for that submission. Remember to include any `library('package_name')` statements that you'll need to run your code and future reproduction. 
+- Rename your R Markdown file `T[X]-[MatricNumber].rmd`, and the output will automatically be `T[X]-[MatricNumber].html`. 
+    - for example, `T3-12345.html`
+- **It is important to be able to code and produce your Rmarkdown output file *independently*.** You are responsible for de-bugging and programming in the final exam.
+
+
+
+
+### Learning Objectives: 
+- To be able to work with excel (.xlsx and .csv) datasets in R
+- To be able to do simple data manipulation to generate tables and charts for data visualisation
+- To know what when to use pie chart, barplots, group barplots, line charts and scatterplots and how to interpret these charts
+- To be able to conduct Pareto analysis and interpret the results
+
+### Default Requirements for Tables/Charts
+- Tables must have appropriate titles and column names
+- Charts must have appropriate titles, axis labels, and legend (where necessary). Bar values for barplots are optional. 
+- Pie charts should have appropriate titles and slices should be labeled with the category name and percentage value.
+
+**These default requirements should be followed unless specified otherwise in the question.**
+
+### Preparation
+
+```{css, echo=FALSE}
+
+.rpivotTable{ overflow-x: scroll; }
+.rpivotTable{ overflow: auto; }
+
+```
+
+```{r load-libraries, echo=TRUE}
+#install.packages - only need to run this code once to install the package
+# load required packages
+# library("xxxx")
+library("tidyverse") #need to call the library before you use the packages
+library("rpivotTable")
+library("knitr")
+library("readxl") # this is required for the read_excel function
+```
+
+
+- Dataset required: `Bank Credit Risk Data.xlsx`
+
+The worksheet Base Data in the Excel file Bank Credit Risk Data provides information about 425 bank customers who had applied for loans. Each of the column is defined as follows: 
+
+- `Loan Purpose` : Type of purpose for the loan applied
+- `Checking` : Checking account balance
+- `Savings` :  Savings account balance
+- `Months Customer`: Number of months has been a customer of the bank
+- `Months Employed`: Number of months in employment
+- `Gender`: Gender
+- `Marital Status`: Marital status 
+- `Age`: Age in years
+- `Housing`: Housing type
+- `Years`: Number of years at current residence
+- `Job`: Job type
+- `Credit Risk`: Credit-risk classification by the bank
+
+```{r q1-read-dataset, echo=TRUE}
+#put in your working directory folder pathname 
+# setwd("~/")
+
+#import excel file into RStudio
+# BD <- read_excel("bank credit risk data.xlsx", sheet = "Base Data", skip = 2) 
+
+```
+<p>
+**You will continue to build on the dashboards that we have started in lecture 3.**
+</p>
+
+### Q1.(a) Customer Profile Dashboard 
+The credit risk analyst would like to have a better understanding of the bank's loan customer through this Customer Profile Dashboard. In particular, he has the following requirements for the Customer Profile Dashboard: 
+
+- i. To be able to view the frequency distributions for each of the following customer demographic variables in a chart and table (i.e. one table and chart per variable): `Housing`, `Job`, `Credit Risk`, `Months Employed` and `Total`. `Total` is the sum of `Checking` and `Savings`. (hint: You will need to create the variable `Total` in the dataframe)  
+- ii. To view the relationship between `Total` and `Months Employed` in one chart, and the relationship between `Total` and `Age` in another chart.
+- iii. To provide a description of any interesting patterns observed from the charts. (You may type your answer in the space below)
+
+<p style="color:red">**BEGIN: YOUR ANSWER**</p>
+
+```{r q1.(a), echo=TRUE}
+# Type your codes
+
+#i)
+
+BD <- read_excel("bank credit risk data.xlsx", sheet = "Base Data", skip = 2) 
+
+housing_counts <- table(BD$Housing)
+
+pie(housing_counts, labels=names(housing_counts), radius = 1, col=c("blue","cyan","red","yellow","green","pink"),main = "Pie chart for Housing")
+
+job_counts <- table(BD$Job)
+
+pie(job_counts, labels=names(job_counts), radius = 1, col=c("blue","cyan","red","yellow","green","pink"),main = "Pie chart for Jobs")
+
+crFreq <- BD%>%count(`Credit Risk`)
+kable(crFreq, caption = "Frequency of Bank Customers by Credit Risk")
+
+creditrisk_counts <- table(BD$`Credit Risk`)
+
+pie(creditrisk_counts, labels=names(creditrisk_counts), radius = 1, col=c("blue","cyan","red","yellow","green","pink"),main = "Pie chart for Credit Risk")
+
+monthsemployed_counts <- table(BD$`Months Employed`)
+
+hist(monthsemployed_counts, ,main = "Histogram for Months Employed", col=c("blue","cyan","red","yellow","green","pink"),xlab="Months Employed")
+
+BD$Total <- BD$Checking + BD$Savings
+
+h.tot <- hist(BD$Total,
+              main = "Histogram of Customer Total Account Balance",
+              xlab="Total Account Balance",
+              ylab = "No. of Customers",
+              col=c("blue"),
+              ylim = c(0,400),
+              labels=TRUE)
+
+#ii)
+
+plot(BD$Total,
+     BD$`Months Employed`,
+     main = "Scatterplot of Months Employed to Total",
+     ylab = "Months Employed",xlab = "Total")
+
+# iii) Most customers own a house and are skilled workers
+```
+<p style="color:blue">
+Type your answer
+</p>
+
+<p style="color:red">**END: YOUR ANSWER**</p>
+
+### Q1.(b) Customer Credit Risk Analyses Dashboard
+The credit risk analyst is also interested in understanding the demographics of customers with different levels of Credit Risk. in this dashboard, he would like to be able to :
+
+- i. see the appropriate charts and tables to compare frequency of customers by `Credit Risk` and `Job` as well as by `Credit Risk` and `Housing`. He requested the use of stacked barplots for these charts.
+- ii. see a description of any interesting patterns observed from the charts.
+
+<p style="color:red">**BEGIN: YOUR ANSWER**</p>
+
+```{r q1.(b), echo=TRUE}
+
+# Type your codes
+
+#i
+
+BDbl <- BD %>% 
+  group_by(`Credit Risk`, `Job`) %>% 
+  tally()
+
+BDbl.spread <- BDbl %>% spread(key=Job, value = n)
+kable(BDbl.spread, caption = "Contingency table for Credit Risk and Job")
+
+barmatrix.BDbl <- as.matrix(BDbl.spread[,c(2:5)])
+
+bar_Coll<-c("blue","gray")
+barplot(barmatrix.BDbl,
+        col = bar_Coll,
+        main = "Frequency of Customers by Credit Risk and Job",
+        ylab = "No. of Customers",
+        xlab = "Job")
+
+legend("topright",
+       cex=0.6,
+       fill=bar_Coll,
+       legend=BDbl.spread$`Credit Risk`,
+       title="Credit Risk")
+
+BDb2 <- BD %>% 
+  group_by(`Credit Risk`, `Housing`) %>% 
+  tally()
+BDb2.spread <- BDb2 %>% spread(key=`Housing`,value=n)
+kable(BDb2.spread, caption = "Contingency table for Credit Risk and Job")
+
+barmatrix.BDb2 <- as.matrix(BDb2.spread[,c(2:4)])
+
+barplot(barmatrix.BDb2,
+        col = bar_Coll,
+        main = "Frequency of Customers by Credit Risk and Housing",
+        ylab = "No. of Customers",
+        xlab = "Housing")
+
+legend("topright",
+       cex=0.6,
+       fill=bar_Coll,
+       legend=BDbl.spread$`Credit Risk`,
+       title="Credit Risk")
+
+#ii) The highest number of customers are skilled workers and own a house.
+```
+
+<p style="color:blue">
+Type your answer
+</p>
+
+<p style="color:red">**END: YOUR ANSWER**</p>
+
+### Q1.(c) Customer Loan Analyses Dashboard
+The credit risk analyst would like this dashboard to help him better understand the `Loan Purpose` of customers with "High" levels of `Credit Risk`. 
+
+- i. Could you generate the table and chart for them to visualize the distribution of `Loan Purpose` for "High" `Credit Risk` customers?
+- ii. Describe in your answer below: Which `Loan Purpose` types are most and least common among "High" `Credit Risk` customers? (Which R functions can help you find these answers instead of eye-balling the table?)
+
+<p style="color:red">**BEGIN: YOUR ANSWER**</p>
+
+```{r q1.(c), echo=TRUE}
+
+# Type your codes
+
+#i)
+
+LoanHRFreq<-BD%>%
+  filter  (`Credit Risk` == "High") %>%
+  count (`Loan Purpose`)
+
+kable(LoanHRFreq, caption = "Frequency Distribution for Loan Purpose for High CR Customers")
+
+LoanHRbar <- LoanHRFreq$n
+
+bploanHR <- barplot(LoanHRbar, names.arg=LoanHRFreq$`Loan Purpose`,
+        col = "blue",
+        beside = TRUE,
+        main = "Frequency of Loan Purpose for High CR Customers",
+        cex.names = 0.8,
+        xlim=c(0,80),
+        xlab="No. of Loans",
+        horiz=TRUE,
+        las=1)
+
+text(x=LoanHRbar, y = bploanHR, col ="black", LoanHRFreq$n, cex = 0.8, pos = 4)
+
+#ii)
+
+LoanMax <- LoanHRFreq %>% slice_max(n, n=1)
+LoanMin <- LoanHRFreq %>% slice_min(n, n=1)
+
+rbind(LoanMax,LoanMin)
+
+```
+
+<p style="color:blue">
+Type your answer
+</p>
+
+<p style="color:red">**END: YOUR ANSWER**</p>
+
+### Q1.(d) Customer Account Balance Pareto Analyses
+The credit risk analyst would like the findings of the pareto analyses on `Total` to be displayed in this dashboard. In particular, he wants the dashboard to show the number and percentage of customers that contribute most, amounting to 80% of the total account balanced with the bank. 
+
+<p style="color:red">**BEGIN: YOUR ANSWER**</p>
+
+```{r q1.(d), echo=TRUE}
+
+# Type your codes
+
+BD.tot <-BD %>% 
+  select(Total) %>% 
+  arrange(desc(Total))
+
+BD.tot$Percentage <- BD.tot$Total/sum(BD.tot$Total)
+
+BD.tot$Cumulative <- cumsum(BD.tot$Percentage)
+
+BD.tot$Cumulative.cust <- as.numeric(rownames(BD))/nrow(BD)
+
+which(BD.tot$Cumulative>0.8)[1]
+
+which(BD.tot$Cumulative>0.8)[1]/nrow(BD)
+
+```
+<p style="color:blue">
+Type your answer
+</p>
+
+<p style="color:red">**END: YOUR ANSWER**</p>
+
+
+
+
+
+- Dataset required: `CS.csv`
+
+The dataset contains historical records of coffee shop sales transactions. Each row represents a concert performed and the variables are as follows: 
+
+- `transaction_id`: Unique identifier for each transaction
+- `transaction_date`: Date of the transaction
+- `transaction_time`: Time of the transaction
+- `transaction_qty`: Quantity of product sold in the transaction
+- `store_id`: Identifier for the store location
+- `store_location`: Location of the store
+- `product_id`: Unique identifier for product 
+- `unit_price`: Unit price of the product
+- `product_category`: Category of the product
+- `product_type`: Type of product within the category
+- `product_detail`: Name of the product
+- `revenue`: Revenue from the transaction
+- `Month`: Month (Numerical) of the transaction
+- `Month.t`: Month of the transaction
+- `Weekday`: Day (Numerical) of week of the transaction
+- `Weekday.t`: Day of week of the transaction
+- `Hour`: Hour of the day of the transaction
+
+
+```{r q2-read-dataset, echo=TRUE}
+# import dataset into RStudio
+CS <- read.csv("CS.csv")
+
+```
+
+Assume you are the business analytics analyst for the chain of coffee shops and below are some tasks that have been assigned to you. Please analyse the data and present your findings. 
+
+### Q2.(a) Data Inspection (5 marks)
+Start by checking for missing values in the data. Is there any missing data? If so, please state the variables with missing values and the transaction id(s) where there is/are missing value(s). 
+
+**Note: For the remaining questions, you may use the original data set (i.e. you are not required to remove any missing values, if any)**
+
+<p style="color:red">**BEGIN: YOUR ANSWER**</p>
+```{r q2.(a), echo=TRUE}
+
+# Type your codes
+
+CS
+
+colSums(is.na(CS)) #Check which column has missing values
+
+missing_qty_rows <- CS[is.na(CS$`transaction_qty`),] # Check the row where transaction_qty is missing
+
+missing_qty_rows # view the row 
+
+# The transaction quantity variable is missing, returning value "NA" for transaction ID 149450.
+
+```
+
+<p style="color:blue">
+Type your answer
+</p>
+
+<p style="color:red">**END: YOUR ANSWER**</p>
+
+
+### Q2.(b) Transactions Dashboard (10 marks)
+Store managers would like to know when, where and for what products transactions take place. Please help to create the following: 
+
+- i. A table and a pie chart that display the number of transactions for each store location. (2 marks)
+- ii. A table and a barplot that display the number of transactions by product type.(2 marks)
+- iii. Check if `Month-t` is an ordered factor variable such that "Jan" comes before "Feb", "Feb" before "Mar"... "May before Jun". Check also if `Weekday-t` is an ordered factor variable where "Sun" comes before "Mon", "Mon" before "Tue"... "Fri" before "Sat". If not, please convert them to ordered factors. Then, create a table to display the frequency of transactions by Months (using `Months-t`) and another table to display the frequency of transactions by Weekdays (using `Weekday-t`). (2 marks)
+- iv. A table and line chart (setting argument pch=16, ie mid size solid circle) that display the number of transactions by `Hour`. (2 marks)
+
+Briefly describe the results based on the analyses above. (2 marks)
+
+
+
+<p style="color:red">**BEGIN: YOUR ANSWER**</p>
+
+```{r q2.(b), echo=TRUE}
+
+# Type your codes
+
+#i)
+
+transaction_countsByLocation <- table(CS$store_location)
+
+transaction_countsByLocation
+
+location.piepercent <- 100*round(transaction_countsByLocation/sum(transaction_countsByLocation),2)
+label <- CS$store_location
+label <- paste(label, ",", sep="")
+label <- paste(label, location.piepercent)
+label <- paste(label, "%", sep="")
+pie(transaction_counts, label, radius = 1, col=c("blue","yellow","pink"),main = "Pie Chart for Number of Transactions for Each Store Location")
+
+#ii)
+
+transaction_countsByProductType <- table(CS$product_type)
+
+transaction_countsByProductType
+
+barplot(transaction_countsByProductType,
+        col = "blue",
+        main = "Barplot for Number of Transactions by Product Type",
+        ylab = "No. of Transactions",
+        xlab = "Product Type",
+        las = 2, # Make text vertical as names are long
+        cex.names = 0.7) # Make text smaller as names are long
+
+#iii)
+
+is.ordered(CS$Month.t) # Months are not ordered
+
+is.ordered(CS$Weekday.t) # Weekdays are not ordered
+
+CS$Month.t <- factor(CS$Month.t, levels = c("Jan","Feb","Mar","Apr","May","Jun"),ordered=TRUE)
+
+CS$Weekday.t <- factor(CS$Weekday.t, levels = c("Sun","Mon","Tue","Wed","Thu","Fri","Sat"),ordered=TRUE)
+
+transaction_countsByMonth <- table(CS$Month.t)
+
+transaction_countsByWeekday <- table(CS$Weekday.t)
+
+transaction_countsByMonth
+transaction_countsByWeekday
+
+#iv)
+
+transaction_countsByHour <- CS %>%
+  group_by(Hour) %>%
+  summarize(Num_Transactions = n()) %>%
+  arrange(Hour)
+
+transaction_countsByHour
+
+plot(transaction_countsByHour$Hour, transaction_countsByHour$Num_Transactions,
+     type = "l",
+     col = "blue",
+     main = "Line Chart for Number of Transactions by Hour", 
+     xlab = "Hour",        
+     ylab = "Number of Transactions")  
+
+points(transaction_countsByHour$Hour, 
+       transaction_countsByHour$Num_Transactions, 
+       pch = 16,          # mid size solid circle
+       col = "red") 
+
+``` 
+
+<p style="color:blue">
+Type your answer
+</p>
+
+<p style="color:red">**END: YOUR ANSWER**</p>
+
+
+### Q2.(c) Transactions Dashboard (6 marks)
+Store managers would like to know the frequency of transactions by store locations and month. Could you create a contingency table and a group barplot to display the number of transactions? For the barplot, group the bars by months and use a different coloured bar for each store location. Be sure to use a legend to show which bar colours mapped to which store location. 
+
+Briefly describe the findings. 
+
+**For practice, you can also create a contingency table and barplot to display the number of transactions for each weekday and store location.**
+
+<p style="color:red">**BEGIN: YOUR ANSWER**</p>
+```{r 2c, echo=TRUE}
+
+# Type your codes
+
+transaction_table <- table(CS$store_location, CS$Month.t)
+
+transaction_table # Contingency table
+
+barplot(transaction_table,
+        main = "Grouped Barplot for Number of Transactions by Location and Month",
+        ylab = "No. of Transactions",
+        xlab = "Month",
+        col = colors,
+        beside = TRUE)
+
+colors <- c("green","orange","blue") # Different colors for different locations
+location <- c("Astoria", "Hell's Kitchen", "Lower Manhattan")
+legend("topleft", location, cex = 0.8, fill = colors) # Legend for grouped barplot
+
+# Sales for all 3 locations increase for each month. Astoria and Hell's kitchen branches consistently have more transactions than the Lower Manhattan branch every month.
+
+```
+
+<p style="color:blue">
+Type your answer
+</p>
+
+<p style="color:red">**END: YOUR ANSWER**</p>
+
+### Q2.(d) Pareto Analysis Dashboard (4 marks)
+Conduct Pareto Analysis to check if a large proportion of transactions come from a small number of product types. What percentage of product types make up at least 80% of transactions? 
+
+<p style="color:red">**BEGIN: YOUR ANSWER**</p>
+```{r 2d, echo=TRUE}
+
+# Type your codes
+
+total_sales_by_product_type <- CS %>% # Summarize total sales by product type
+  group_by(product_type) %>% 
+  summarise(Total_Sales = sum(transaction_qty)) %>%
+  arrange(desc(Total_Sales))  # Sort by total sales in descending order
+
+total_sales_by_product_type
+
+total_sales_by_product_type$Percentage <- total_sales_by_product_type$Total_Sales /  sum(total_sales_by_product_type$Total_Sales, na.rm = TRUE) # Calculate the percentage of total sales, ignoring the NA value found in 2a)
+
+total_sales_by_product_type$Percentage
+
+# Calculate cumulative percentage
+total_sales_by_product_type$Cumulative <- cumsum(total_sales_by_product_type$Percentage) 
+
+# Calculate cumulative customer percentage (percentage of product types)
+total_sales_by_product_type$Cumulative.cust <- (1:nrow(total_sales_by_product_type)) / nrow(total_sales_by_product_type)
+
+# Find the first product type where cumulative percentage exceeds 80%
+first_product_type_exceeding_80pct <- which(total_sales_by_product_type$Cumulative > 0.8)[1]
+
+# Calculate the percentage of product types that contribute to at least 80% of sales
+percent_product_types_80pct <- first_product_type_exceeding_80pct / nrow(total_sales_by_product_type) * 100
+
+# Display the result
+percent_product_types_80pct
+
+# 31.03% (2dp) of product types make at least 80% of transactions.
+
+``` 
+
+<p style="color:blue">
+Type your answer
+</p>
+
+<p style="color:red">**END: YOUR ANSWER**</p>
+
+
+

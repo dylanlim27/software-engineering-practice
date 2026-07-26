@@ -1,0 +1,267 @@
+---
+output: html_document
+---
+
+
+### Learning Objectives: 
+- To be able to compute and interpret confidence intervals for means and proportion 
+- To be able to compute and interpret prediction intervals
+- To be able to conduct one sample test for population mean and proportion
+- To be able to conduct two sample tests for population means and variances
+- To be able to conduct hypothesis test involving comparison of means or variances across more than 2 samples. 
+
+### Guideline for round off
+- Limit rounding off to the final answers as rounding off in your working steps may reduce accuracy of your final answers. 
+- If the answer is greater than 1, round off to 2 decimal places. 
+- If the answer is less than 1, round off to 3 significant numbers. 
+- When rounding, also take note of the natural rounding points, for example, costs in dollars would round off to 2 decimal places. 
+
+**Where necessary, check the distribution for the variables and for the presence of outliers and missing or erroneous values in the data.**
+
+### Preparation
+```{r load-libraries, echo=TRUE}
+# install required packages if you have not
+
+library("rcompanion") #this package is required for transformTukey function
+library("rstatix") # for Welch ANOVA test
+library("rpivotTable")
+library("knitr")
+library("psych")
+library("tidyr")
+library("dplyr")
+library("readxl")
+
+```
+
+- Dataset required: `CS-all.xlsx`
+
+The dataset contains historical records of coffee shop sales transactions. Each row represents a concert performed and the variables are as follows: 
+
+- `transaction_id`: Unique identifier for each transaction
+- `transaction_date`: Date of the transaction
+- `transaction_time`: Time of the transaction
+- `transaction_qty`: Quantity of product sold in the transaction
+- `store_id`: Identifier for the store location
+- `store_location`: Location of the store
+- `product_id`: Unique identifier for product 
+- `unit_price`: Unit price of the product
+- `product_category`: Category of the product
+- `product_type`: Type of product within the category
+- `product_detail`: Name of the product
+- `revenue`: Revenue from the transaction
+- `Month`: Month (Numerical) of the transaction
+- `Month-t`: Month of the transaction
+- `Weekday`: Day (Numerical) of week of the transaction
+- `Weekday-t`: Day of week of the transaction
+- `Hour`: Hour of the day of the transaction
+
+
+```{r q2-read-dataset, echo=FALSE}
+# import dataset into RStudio
+
+CS_all <- read_excel("CS-all.xlsx", 
+                 col_types = c("numeric", "date", "date", "numeric", "numeric", "text", "numeric", "numeric", "text", "text", "text", "numeric", "numeric", "text", "numeric", "text", "numeric"))
+
+```
+
+Assume you are the business analytics analyst for the chain of coffee shops and below are some tasks that have been assigned to you. Please analyse the data and present your findings. 
+
+
+**1 mark is awarded for successful knitting of your RMD to HTML** 
+
+### Q2.(a) Computing Interval Estimates for `Revenue` (6 marks)
+Let's narrow down on the store in Lower Manhattan. 
+
+- i. Compute the 90% confidence interval for the average `Revenue` at the Lower Manhattan store. (1 mark)
+- ii. Compute the 95% confidence interval for proportion of transactions with `Revenue` being more than 4.50 at this store. (1 mark)
+- iii. Compute the 99% prediction interval for `Revenue` at this store for June and Sundays. (2 marks)
+
+Describe briefly what each of the above interval estimates tell us? From your result, could you conclude that population mean revenue at the Lower Manhattan store is $4.70? (2 marks)
+
+<p style="color:red">**BEGIN: YOUR ANSWER**</p>
+
+```{r q2.(a), echo=TRUE}
+##Enter your codes here
+  
+#i)
+
+LM <- CS_all %>% filter(store_location == "Lower Manhattan")
+
+mean_revenueLM <- mean(LM$revenue)  
+sd_revenueLM <- sd(LM$revenue)    
+n <- nrow(LM)   
+
+SE_revenueLM <- sd_revenueLM / sqrt(n)
+
+z_critical <- qnorm(0.95)
+
+lCI_revenueLM <- mean_revenueLM - z_critical * SE_revenueLM
+uCI_revenueLM <- mean_revenueLM + z_critical * SE_revenueLM
+
+print(cbind(lCI_revenueLM, uCI_revenueLM), digits = 3)
+
+# With 90% confidence, the true average Revenue for the Lower Manhattan store lies between $4.79 and $4.84.
+
+#ii)
+
+r4.5 <- LM %>% filter(revenue > 4.5)
+
+pr4.5 <- nrow(r4.5) / nrow(LM)
+
+SE_pr4.5 <- sqrt(pr4.5 * (1 - pr4.5) / nrow(LM))
+
+z_critical <- qnorm(0.975)
+
+lCIpr4.5 <- pr4.5 - (z_critical * SE_pr4.5)
+uCIpr4.5 <- pr4.5 + (z_critical * SE_pr4.5) 
+
+print(cbind(lCIpr4.5, uCIpr4.5), digits = 3)
+
+# With 95% confidence, we can say that the true proportion of transactions where the revenue exceeds $4.50 at the Lower Manhattan store lies between 39.9% and 40.8%.
+
+#iii)
+
+revenueJune <- LM %>% filter(`Month-t` == "Jun" & `Weekday-t` == "Sun")
+
+qqnorm(revenueJune$revenue, 
+       ylab = "Sample Quantiles for Revenue in June on Sundays")
+qqline(revenueJune$revenue, col = "red")
+
+shapiro_test_result <- shapiro.test(revenueJune$revenue)
+print(shapiro_test_result)
+
+revenueJune$revenue.t <- transformTukey(revenueJune$revenue, plotit = TRUE)
+
+mean_revenue_t <- mean(revenueJune$revenue.t)
+sd_revenue_t <- sd(revenueJune$revenue.t)
+
+lPI_revenue_t <- mean_revenue_t - (qt(0.995, df = (nrow(revenueJune) - 1)) * sd_revenue_t * sqrt(1 + 1/nrow(revenueJune)))
+uPI_revenue_t <- mean_revenue_t + (qt(0.995, df = (nrow(revenueJune) - 1)) * sd_revenue_t * sqrt(1 + 1/nrow(revenueJune)))
+
+lPI_revenue <- (lPI_revenue_t^(1/0.6))  # Use the reverse of the Tukey transformation
+uPI_revenue <- (uPI_revenue_t^(1/0.6))
+
+print(cbind(lPI_revenue, uPI_revenue), digits = 4)
+
+# This indicates that the predicted revenue for the store on Sundays in June is expected to fall within the range of 0.982 to 1.42, with 99% confidence that actual revenue will not fall outside this interval.
+ 
+# Based on the provided findings, we cannot conclusively say that the population mean revenue at the Lower Manhattan store is $4.70. While the revenue on Sundays in June is much lower, the general average revenue from the previous data indicates it is likely around $4.79 to $4.84, contradicting the claim that it is $4.70.
+
+```
+<p style="color:blue">
+Type your answers  here. 
+</p>
+
+<p style="color:red">**END: YOUR ANSWER**</p>
+
+
+### Q2.(b)  Store Location Revenue Comparison (4 marks)
+We are interested to know if the average revenue at different store locations differ. Could you set up and test the hypotheses and then explain your findings?
+
+**You may assume revenue to be approximately normal**
+
+<p style="color:red">**BEGIN: YOUR ANSWER**</p>
+
+```{r q2.(b), echo=TRUE}
+##Enter your codes here
+
+# H0: mrLM = mrHK = mrA, where mrLM, mrHK, mrA mean mean revenue for Lower Manhatten Hell's Kitchen and Astoria respectively.
+# H1: At least one mean revenue is different from the others.
+
+revenue_data <- CS_all %>% select(revenue, store_location)
+
+bartlett.test(revenue ~ store_location, data = revenue_data)
+
+anova_result <- aov(revenue ~ store_location, data = revenue_data)
+anova_summary <- summary(anova_result)
+print(anova_summary)
+
+# Since the p-value is significantly less than 0.05, we reject the null hypothesis that the variances of revenue are equal across store locations. This suggests that there is a statistically significant difference in variances among the store locations.
+
+# The results of the ANOVA test suggest that there are significant differences in average revenue among the store locations. Since the p-value is less than 0.05, we reject the null hypothesis that the means of revenue for all store locations are equal. 
+
+# In conclusion, both the Bartlett test and the ANOVA results provide strong evidence that there are significant differences in average revenue among the different store locations.
+
+``` 
+
+<p style="color:blue">
+Type your answers  here. 
+</p>
+
+<p style="color:red">**END: YOUR ANSWER**</p>
+
+### Q2.(c)  Revenue by Month Analyses (9 marks)
+Could you set up and test the hypotheses for each of the statements below? 
+**You may assume that revenue is normally distributed**
+
+- i. Mean revenue is the same in May and June. 
+- ii. Mean revenue is lower in June than January. 
+- iii. Proportion of January transactions with revenue less than $4 is more than 0.51. 
+
+Briefing describe your findings for each hypothesis test. 
+
+<p style="color:red">**BEGIN: YOUR ANSWER**</p>
+
+```{r q2.(c), echo=TRUE}
+
+# mr representing 'mean revenue'
+
+#i) 
+
+# H0: mrMay = mrJune 
+# H1: mrMay != mrJune 
+
+may_data <- CS_all %>% filter(`Month-t` == "May")
+june_data <- CS_all %>% filter(`Month-t` == "Jun")
+
+t.test(may_data$revenue, june_data$revenue)
+
+# The t-value of -1.0138 suggests that the mean revenue for May is lower than for June, but it's not large enough to indicate a significant difference. The p-value of 0.3107 exceeds the 0.05 alpha level, leading us to fail to reject the null hypothesis and conclude that there is no statistically significant difference in mean revenue between the two months. 
+
+# The 95% confidence interval for the difference in means, ranging from -0.1018 to 0.0324, includes zero, reinforcing this conclusion. Mean revenue is approximately 4.6747 for May and 4.7094 for June, indicating that while June's revenue is higher, the difference is not statistically significant.
+
+# In summary, the analysis indicates that the average revenue does not significantly differ between May and June based on the results of the Welch Two Sample t-test. The results support the null hypothesis (H0)
+
+#ii)
+
+# H0: mrJune > mrJanuary
+# H1: mrJune < mrJanuary 
+
+june_data <- CS_all %>% filter(`Month-t` == "Jun")
+january_data <- CS_all %>% filter(`Month-t` == "Jan")
+
+t.test(june_data$revenue, january_data$revenue, alternative = "less")
+
+# The t-value was -0.17627, indicating that the sample mean revenue for June is slightly lower than that for January. However, this t-value is close to zero, suggesting that the difference between the two means is minimal.The p-value from the test is 0.43, which exceeds the common alpha level of 0.05. This result indicates that there is insufficient evidence to reject the null hypothesis, suggesting no statistically significant difference in mean revenue between the two months.
+
+# The 95% confidence interval for the difference in means ranges from -Inf to 0.06717277, including zero. This further supports the conclusion that there is no significant difference in mean revenue between June and January. The sample means show that June's revenue is approximately 4.7094, compared to January's 4.7174, indicating a slight decrease. 
+
+# In summary, the analysis indicates that although the mean revenue in June is slightly lower than in January, this difference is not enough to reject the null hypothesis.The results support the null hypothesis (H0).
+
+#iii)
+
+# H0: The proportion of January transactions with revenue less than $4 is less than or equal to 0.51
+
+# H1: The proportion of January transactions with revenue less than $4 is greater than 0.51 
+
+january_below_4 <- january_data %>% filter(revenue < 4)
+p_january_below_4 <- nrow(january_below_4) / nrow(january_data)
+
+z <- (p_january_below_4 - 0.51) / sqrt(0.51 * (1 - 0.51) / nrow(january_data))
+z
+
+cv95 <- qnorm(0.95)
+cv95
+
+z > cv95
+
+p_value <- pnorm(z, lower.tail = FALSE)
+p_value
+
+# The analysis of the proportion of January transactions with revenue less than $4 yielded a calculated z-score of approximately 2.25. This indicates that the observed proportion of such transactions is 2.25 standard deviations above the hypothesized proportion of 0.51, suggesting a significant deviation from the null hypothesis.
+
+# The critical value for this one-tailed test at the 95% confidence level was approximately 1.64. Since the calculated z-score of 2.25 exceeds this critical value, the null hypothesis is rejected in favor of the alternative hypothesis. This outcome implies that the proportion of January transactions with revenue less than $4 is significantly greater than the hypothesized value of 0.51.The p-value associated with the z-score was around 0.012. This value is below the common alpha level of 0.05, providing strong evidence against the null hypothesis.
+
+# In summary, these findings suggest that there is significant evidence supporting the assertion that the proportion of January transactions with revenue less than $4 is greater than 0.51. The results support the alternative hypothesis (H1).
+
+```

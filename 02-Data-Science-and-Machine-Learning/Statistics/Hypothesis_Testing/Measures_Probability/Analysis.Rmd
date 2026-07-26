@@ -1,0 +1,399 @@
+---
+output: 
+  html_document: default
+---
+
+**These default requirements should be followed unless specified otherwise in the question.**
+
+```{r load-libraries, echo=TRUE}
+#install.packages - only need to run this code once to install the package
+# load required packages
+# library("xxxx")
+library("rcompanion")
+library("rstatix")
+library("tidyverse") #need to call the library before you use the package
+library("rpivotTable")
+library("knitr")
+library("psych")
+library("RColorBrewer")
+library("readxl")
+# Can be installed if using the color palettes from the package
+```
+
+
+- Dataset required: `CS.xlsx`
+
+The dataset contains historical records of coffee shop sales transactions. Each row represents a concert performed and the variables are as follows: 
+
+- `transaction_id`: Unique identifier for each transaction
+- `transaction_date`: Date of the transaction
+- `transaction_time`: Time of the transaction
+- `transaction_qty`: Quantity of product sold in the transaction
+- `store_id`: Identifier for the store location
+- `store_location`: Location of the store
+- `product_id`: Unique identifier for product 
+- `unit_price`: Unit price of the product
+- `product_category`: Category of the product
+- `product_type`: Type of product within the category
+- `product_detail`: Name of the product
+- `revenue`: Revenue from the transaction
+- `Month`: Month (Numerical) of the transaction
+- `Month-t`: Month of the transaction
+- `Weekday`: Day (Numerical) of week of the transaction
+- `Weekday-t`: Day of week of the transaction
+- `Hour`: Hour of the day of the transaction
+
+
+```{r q2-read-dataset, echo=FALSE}
+# import dataset into RStudio
+CS <- read_excel("CS.xlsx", 
+                 col_types = c("numeric", "date", "date", "numeric", "numeric", "text", "numeric", "numeric", "text", "text", "text", "numeric", "numeric", "text", "numeric", "text", "numeric"))
+
+```
+
+Assume you are the business analytics analyst for the chain of coffee shops and below are some tasks that have been assigned to you. Please analyse the data and present your findings. 
+
+
+**1 mark is awarded for successful knitting of your RMD to HTML** 
+
+### Q2.(a) Missing Data and Distribution for Revenue  (5 marks)
+Let's start by checking the data and getting it ready for further analyses.  
+
+- i. Is there any missing data in `Revenue`? Is so, please remove these observations and assign the remaining observations to a new dataframe `CS1`, and use `CS1` for the remaining questions below. (1 mark)
+- ii. Plot the histogram for `Revenue`, including values for each bar. Do you think the distribution is normal? Do you see any outliers? If so, can you have a look at these outliers and describe what type of transactions they are? (Hint: you can try to extract these outlier transactions into another dataframe `CSout`) (4 marks)
+
+
+
+<p style="color:red">**BEGIN: YOUR ANSWER**</p>
+
+```{r q2.(a), echo=TRUE}
+##Enter your codes here
+  
+#i) 
+
+missing_values <- colSums(is.na(CS))
+missing_values
+
+# There are missing values in CS
+
+CS1 <- CS %>% 
+  filter(!is.na(revenue))
+
+#ii)
+
+par(mar=c(5,4,4,2))
+
+hist(CS1$revenue,
+     main = "Histogram for Revenue",
+     labels=TRUE,
+     xlab = "Revenue",
+     ylim = c(0,200000),
+     xaxp = c(0,400,20))
+
+# The distribution is not normal as a large majority of transactions are below $20. It is a right skewed distribution, with a few outliers that cost more than $80. 
+
+CSOut <- CS1 %>% filter(revenue>350)
+CSOut
+
+# The transactions that are outliers are the civet cat coffee beans, where each transaction brought in $360 in revenue.
+
+
+CSMean <- CS1 %>%
+  mutate(revenue = ifelse(is.na(revenue), mean(revenue, na.rm = TRUE), revenue))
+
+# In the sales data, the data set contains highly variable revenue values, and the extremely high values for certain transactions such as the civet cat beans could be legitimate but flagged as outliers. 
+
+```
+<p style="color:blue">
+Type your answers  here. 
+</p>
+
+<p style="color:red">**END: YOUR ANSWER**</p>
+
+
+### Q2.(b)  Store Location Revenue Analyses Dashboard (8 marks)
+Let's analyse the revenue data by the store locations. 
+
+- i. Generate the descriptive statistics for `Revenue` in a table, including only these statistics: n (or number of transactions), mean, sd, min, max, skew, kurtosis. Interpret the skew and kurtosis results and briefly discuss whether the variable is normally distributed?) (3 marks)
+- ii. What is the number of transactions, mean revenue and total revenue generated for each store location? Create a table to show these statistics with the columns in the following order from left: n, mean revenue and total revenue. (2 marks)
+- iii. Plot a chart to display the average revenue by store location. Plot another chart to display the total revenue by location. Describe your findings (3 marks)
+
+<p style="color:red">**BEGIN: YOUR ANSWER**</p>
+
+```{r q2.(b), echo=TRUE}
+##Enter your codes here
+
+#i)
+
+required_stats <- CS1 %>%
+  group_by(store_location) %>%
+  summarise(
+    n = n(),        
+    mean = mean(revenue),  
+    sd = sd(revenue),    
+    min = min(revenue),  
+    max = max(revenue), 
+    skew = skew(revenue),  
+    kurtosis = kurtosi(revenue)  
+  )
+
+kable(required_stats, row.names = FALSE, caption = "Descriptive Statistics for 'Revenue' by Store Location")
+
+# For all 3 store locations, their skewness values are much greater than zero, indicating that the data is not symmetric and is positively skewed. The kurtosis values are extremely high where it is >3, indicating that it is leptokurtic, has heavy tails and many extreme values (outliers). The variable is not normally distributed.
+
+#ii) 
+
+q2biitable <- CS1 %>%
+  group_by(store_location) %>%
+  summarise(
+    n = n(),        
+    Mean_Revenue = mean(revenue),  
+    Total_Revenue = sum(revenue),    
+  )
+
+kable(q2biitable, row.names = FALSE, caption = "Table for Number of Transactions, Mean Revenue and Total Revenue by Store Location")
+
+#iii)
+
+q2biiitable1 <- CS1 %>%
+  group_by(store_location) %>%
+  summarise(
+     avg_revenue = mean(revenue)
+  )
+  
+q2biiitable1
+
+kable(q2biiitable1 , caption = "Average Revenue by Store Location")
+
+bp <- barplot(q2biiitable1$avg_revenue, 
+        xlab = "Store Location", 
+        ylab = "Average Revenue", 
+        main = "Average Revenue by Store Location", 
+        names.arg = q2biiitable1$store_location, 
+        col = "blue", 
+        ylim = c(0,6))
+
+text(x = bp, 
+     y = q2biiitable1$avg_revenue, 
+     label = round(q2biiitable1$avg_revenue, 2), 
+     pos = 3,  
+     cex = 0.8, 
+     col = "red") 
+
+q2biiitable2 <- CS1 %>%
+  group_by(store_location) %>%
+  summarise(
+     total_revenue = sum(revenue)
+  )
+  
+q2biiitable2
+
+kable(q2biiitable2 , caption = "Total Revenue by Store Location")
+
+reg.piepercent <- 100*round(q2biiitable2$total_revenue/sum(q2biiitable2$total_revenue),4)
+
+label <- paste(q2biiitable2$store_location, ": ", q2biiitable2$total_revenue, 
+               " (", reg.piepercent, "%)", sep = "")
+
+pie(q2biiitable2$total_revenue, 
+    labels = label, 
+    radius = 1, 
+    col=c("blue","cyan","dodgerblue"),
+    main = "Total Revenue by Store Location")
+
+# The average store location for Astoria, Hell's Kitchen and Lower Manhatten is $4.59, $4.66 and $4.81 respectively, with Lower Manhatten having the highest average revenue. However, Hell's Kitchen makes up the most total revenue of $236483.80 at 34.84% of revenue, followed by Astoria of $232243.90 at 33.24% and Lower Manhatten at $230052.20 at 32.92% respectively.
+
+``` 
+
+<p style="color:blue">
+Type your answers  here. 
+</p>
+
+<p style="color:red">**END: YOUR ANSWER**</p>
+
+### Q2.(c)  Store Location by Month Analyses Dashboard (5 marks)
+Let's drill down a bit more to analyse the revenue data by store location and month. 
+
+- i. Create a table showing the number of transactions, mean revenue and total revenue generated for each store location for each month. Ensure that the months are sorted in order of months (ie. Jan, Feb, Mar...). Round off to 2 decimal places for `revenue` columns if necessary. Describe any interesting observations from table. (3 marks)
+- iii. Plot a barplot to compare the total revenue for each store location across the different months visually. (2 marks)
+
+(Note: For extra practice, you can try to analyse the data by store location and weekday or other categorical variables that makes sense.)
+
+<p style="color:red">**BEGIN: YOUR ANSWER**</p>
+
+```{r q2.(c), echo=TRUE}
+##Enter your codes here
+
+is.ordered(CS1$`Month-t`) # Months are not ordered
+
+CS1$`Month-t` <- factor(CS1$`Month-t`, levels = c("Jan", "Feb", "Mar", "Apr", "May", "Jun"), ordered = TRUE)
+
+q2citable <- CS1 %>%
+  group_by(`Month-t`,store_location) %>%
+  summarise(
+    n = n(),        
+    Mean_Revenue = round(mean(revenue), 2),  
+    Total_Revenue = round(sum(revenue), 2),
+  )
+
+kable(q2citable, caption = "Monthly Revenue Summary by Store Locationn for each month")
+
+# Transactions, mean revenue and total revenue generated for every store location increases later into the year.
+
+#iii)
+
+x_labels <- paste(q2citable$store_location, "-", q2citable$`Month-t`)
+par(las = 2)
+
+bpq2ciii <- barplot(q2citable$Total_Revenue, 
+            xlab = "Store Location", 
+            ylab = "Total Revenue", 
+            main = "Total Revenue by Store Location for each month", 
+            names.arg = x_labels, 
+            col=c("blue","cyan","dodgerblue"), 
+            ylim = c(0,60000),
+            beside = TRUE,
+            cex.names = 0.5)
+
+text(x = bpq2ciii, 
+     y = q2citable$Total_Revenue, 
+     label = round(q2citable$Total_Revenue, 2),
+     pos = 3,
+     cex = 0.5, 
+     col = "red") 
+
+```
+
+<p style="color:blue">
+Type your answers  here. 
+</p>
+
+<p style="color:red">**END: YOUR ANSWER**</p>
+
+
+### Q2.(d)  Correlation Analyses Dashboard (4 marks)
+Let's explore the linear relationship between `transaction_qty` and `unit_price`.
+
+- i. First, we need to resolve the missing values in `transaction_qty`. Can you have a look at the data and think of a way to resolve the missing data? You can save the new dataset as `CS2` and use it for the next part (2dii). If you can't then you can simply remove the observations with missing `transaction_qty` and save as `CS2` for the next question. (1 mark)
+- ii. Plot a chart and compute the appropriate statistic to explore the linear relationship between `transaction_qty` and `unit_price`. Describe the strength, direction and significance of the linear relationship between the two variables. (3 marks)
+
+<p style="color:red">**BEGIN: YOUR ANSWER**</p>
+
+```{r q2.(e), echo=TRUE}
+##Enter your codes here
+
+# i)
+
+missing_summary <- CS %>%
+  summarise(missing_values = sum(is.na(transaction_qty)))
+
+print(missing_summary) # There is 1 missing value.
+
+mean_val <- mean(CS$transaction_qty, na.rm = TRUE)
+median_val <- median(CS$transaction_qty, na.rm = TRUE)
+summary_stats <- c(mean = mean_val, median = median_val)
+print(summary_stats)
+
+# A way to resolve the missing data is to use the median as a replacement for the missing data. The mean is higher than the median, which suggests that the data may be right-skewed. Therefore using the median will provide a more robust estimate.
+
+CS2 <-  CS
+
+CS2$transaction_qty[is.na(CS$transaction_qty)] <- median_val
+
+#ii)
+
+plot(CS2$transaction_qty,
+     CS2$unit_price,
+     main = "Scatter plot of Transaction Quantity and Unit Price",
+     xlab = "Transaction Quantity",
+     ylab = "Unit Price",
+     col = "blue",
+     pch = 19,
+     cex = 0.5)
+
+correlation_coefficient <- cor(CS2$transaction_qty, CS2$unit_price, use = "complete.obs")
+print(round(correlation_coefficient, 2))
+
+cor_test <- cor.test(CS2$transaction_qty, CS2$unit_price, use = "complete.obs")
+print(cor_test)
+
+# Based on Pearson's correlation coefficient of -0.12, it indicates a weak negative correlation between transaction quantity and unit price. 
+
+# The direction of the relatioship is negative as the correlation coefficient is a negative number. This indicates that when one variable increases (possibly unit price), the other will decrease slightly (possibly transaction quantity).
+
+# The p-value is 2.2e-16, which indicates that the correlation is statistically significant, as a p-value less than 0.05 is considered significant.
+          
+```
+
+<p style="color:blue">
+Type your answers  here. 
+</p>
+
+<p style="color:red">**END: YOUR ANSWER**</p>
+
+
+### Q2.(e)  Computing Proportions and Probabilities for Lower Manhattan Store (2 marks)
+For this dashboard, let's focus only on the Lower Manhattan Store data.  
+
+- i. What proportion of transactions exceeded the average revenue per transaction?  (1 mark)
+- ii. Assuming the revenue data is normally distributed, what is the probability of a transaction being more than $10?   (1 mark)
+
+
+(Note: For extra practice, you may try conducting a Pareto Analyses on the Revenue data.)
+
+Please type your answer below.
+
+<p style="color:red">**BEGIN: YOUR ANSWER**</p>
+
+```{r q2.(f), echo=TRUE}
+##Enter your codes here
+
+#i)
+
+lower_manhattan_data <- CS2 %>%
+  filter(store_location == "Lower Manhattan")
+
+  median_revenue <- median(lower_manhattan_data$revenue, na.rm = TRUE)
+  
+  median_revenue 
+  
+  lower_manhattan_data <- lower_manhattan_data %>%
+    mutate(revenue = ifelse(is.na(revenue), median_revenue, revenue))
+
+average_revenue_manhattan <- mean(lower_manhattan_data$revenue)
+
+average_revenue_manhattan 
+
+transactions_exceeding_average <- lower_manhattan_data %>%
+  filter(revenue > average_revenue_manhattan) %>%
+  nrow()
+
+transactions_exceeding_average
+
+total_transactions <- nrow(lower_manhattan_data)
+
+proportion_exceeding_average <- transactions_exceeding_average / total_transactions
+
+proportion_exceeding_average
+
+# Approximately 39.41% of transactions exceeded the average revenue per transaction for the Lower Manhattan score.
+
+#ii)
+
+transactions_exceeding_10 <- lower_manhattan_data %>% 
+  filter (revenue > 10)
+
+nrow(transactions_exceeding_10)/ total_transactions
+
+# The probability of a transaction being more than $10 is aproximately 3.73%.
+
+```
+
+<p style="color:blue">
+Type your answers  here. 
+</p>
+
+<p style="color:red">**END: YOUR ANSWER**</p>
+
+
+

@@ -1,0 +1,733 @@
+---
+output: 
+  html_document: default
+---
+
+## Introduction to R Markdown
+
+R Markdown, is an extremely useful tool that professional data scientists and business analysts use in their day-to-day work.
+
+You can open R Markdown documents in RStudio as well. You should see a little command called "Knit", which allows you to "knit" the entire R Markdown file into a HTML document, or a PDF document, or a MS Word Document (note, for MS Word, you'll need MS Word installed on your system; for PDF, you need to have Tex/Latex distribution installed).
+
+R Markdown is nice to use simply because it allows you to embed both code and write-up into the same document, and it produces presentable output, so you can use it to generate reports from your homework, and, when you eventually go out to work in a company, for your projects.
+
+Here's how you embed a "chunk" of R code.
+
+```{r example-chunk, echo=TRUE}
+1+1
+```
+
+After the three apostrophes, you'll need `r`, then you can give the chunk a name. Please note that **CHUNK NAMES HAVE TO BE A SINGLE-WORD, NO SPACE ALLOWED**. Also, names have to be unique, that is, every chunk needs a **different** name (this has led to rendering failures in previous final exams). You can give chunks names like:
+
+- `chunk1`
+- `read-in-data`
+- `run-regression`
+
+or, what will help you with homework:
+
+- `load-library`
+- `q1.(a)` etc
+
+These names are for you to help organize your code. (In practice it will be very useful when you have files with thousands of lines of code...). After the name of the chunk, you can give it certain options, separated by commas. I will highlight one important option. 
+
+- `echo=TRUE` means the code chunk will be copied into the output file. For homework purposes, **ALWAYS** set `echo=TRUE` so we know what code you wrote. When you go out to work in a company and you want to produce nice looking reports, feel free to set it to FALSE.
+
+There is a lot of syntax to learn using the R Markdown, but we don't need you to be an expert in R Markdown (although we do expect proficiency in R!). Hopefully, you can copy all the R Markdown syntax you need from the templates we provide. 
+
+Note about *working directories* in R Markdown. If you do not specify your working directory via `setwd('...')`, and you hit `Knit`, the document will assume that the working directory is the directory that the `.rmd` file is in. Thus, if your rmd is in `XYZ/folder1/code.rmd` and your dataset is `XYZ/folder1/data.csv`, then you can simply run `d0 <- read.csv('data.csv')` without running `setwd()`.
+
+## Submission Instructions
+
+- Select `output: html_document`.
+- We would recommend that you play with the PDF file using pdf_document for your own benefit. We only require `html` format for assignments and exam.
+- Include all code chunks, so include `echo=TRUE` in all chunks.
+- Replace the placeholder text, "Type your answer here.", with the answer of your own.  (This is usually the descriptive and explanation part of your answer)
+- Submit *only* the required question for grading (Part 2: Submission). You can delete everything else for that submission. Remember to include any `library('package_name')` statements that you'll need to run your code and future reproduction. 
+- Rename your R Markdown file `T[X]-[MatricNumber].rmd`, and the output will automatically be `T[X]-[MatricNumber].html`. 
+    - for example, `T4-12345.html`
+- **It is important to be able to code and produce your Rmarkdown output file *independently*.** You are responsible for de-bugging and programming in the final exam.
+
+
+
+### Learning Objectives: 
+- To be able to generate descriptive statistics using R
+- To be able to generate tables and charts to display the descriptive statistics of one or more variables. 
+- To be able to interpret the descriptive statistics generated
+- To be able to assess if a variable is normally distributed
+- To be able to perform outlier analyses
+- To be able to compute proportions
+- To be able to compute probabilities of events that approximate the normal distribution, given population parameters
+
+### Default Requirements for Tables/Charts
+- Tables must have appropriate titles and column names
+- Charts must have appropriate titles, axis labels, and legend (where necessary). Bar values for barplots are optional. 
+- Pie charts should have appropriate titles and slices should be labeled with the category name and percentage value.
+
+### Guideline for rounding off
+- Rounding off in your working steps may reduce accuracy of your final answers. So limit rounding off to the final answers. 
+- If the answer is greater than 1, round off to 2 decimal places. 
+- If the answer is less than 1, round off to 3 significant numbers. 
+- When rounding, also take note of the natural rounding points, for example, costs in dollars would round off to 2 decimal places. 
+- For descriptive statistics tables, unless otherwise told, you can decide whether to round off to 2 or 3 decimal places, depending on the value of the numbers in the table. 
+
+**These default requirements should be followed unless specified otherwise in the question.**
+
+```{r load-libraries, echo=TRUE}
+#install.packages - only need to run this code once to install the package
+# load required packages
+# library("xxxx")
+library("rcompanion")
+library("rstatix")
+library("tidyverse") #need to call the library before you use the package
+library("rpivotTable")
+library("knitr")
+library("psych")
+library("RColorBrewer")
+library("readxl")
+# Can be installed if using the color palettes from the package
+```
+
+
+- Dataset required: `Sales Transactions.xlsx`
+
+`Sales Transactions.xlsx` contains the records of all sale transactions for a day, July 14. Each of the column is defined as follows:
+
+- `CustID` :  Unique identifier for a customer
+- `Region`: Region  of customer's home address 
+- `Payment`: Mode of payment used for the sales transaction
+- `Transction Code`: Numerical code for the sales transaction
+- `Source`: Source of the sales (whether it is through the Web or email)
+- `Amount`: Sales amount
+- `Product`: Product bought by customer
+- `Time Of Day`: Time in which the sale transaction took place. 
+
+
+```{r q1-read-dataset, echo=TRUE}
+#put in your working directory folder pathname ()
+
+#import excel file into RStudio
+
+#import xlsx file into RStudio
+ST <- read_excel("Sales Transactions.xlsx", col_types = c("numeric", "text", "text", "numeric", "text", "numeric", "text", "date"), skip = 2)
+```
+
+<p>
+**As the business analytics analyst of the company, you have been tasked to help the store manager develop dashboards that will enable him to gain better insights of the data. **
+</p>
+
+ST <- read_excel("Sales Transactions.xlsx", col_types = c("numeric", "text", "text", "numeric", "text", "numeric", "text", "date"), skip = 2)
+
+### Q1.(a) Customer Dashboard 
+The manager would like to have a better understanding of the customer profiles. He would like the customer dashboard to display the following:
+
+- i. frequency distribution for the regions the customers are from
+- ii. frequency distribution for the payment mode used by the customers
+
+He would like you to use shades of blue for the charts. He would also like to have your interpretation of the tables and charts generated. Write your observation in the space below. 
+
+**Note: This part is a revision of last week's topic. You can practice creating the tables and charts after the lab session. But this also provides some useful background information on the `Region` and `Payment` variables.**
+
+<p style="color:red">**BEGIN: YOUR ANSWER**</p>
+```{r 1a-sale, echo=TRUE}
+##Enter your codes here
+ST_count_by_region <- ST %>% count(Region)
+kable(ST_count_by_region, caption = "Frequency of Customers by Region")
+
+barplot(ST_count_by_region$n, xlab = "Regions", ylab = "Number of Customers", main = "Frequency of Customers by Regions", names.arg = ST_count_by_region$Region, col = "blue", ylim = c(0,200))
+
+slice.reg <- ST_count_by_region$n
+reg.piepercent <- 100*round(ST_count_by_region$n/sum(ST_count_by_region$n),2)
+label <- ST_count_by_region$Region
+label <- paste(label, ",", sep="")
+label <- paste(label, reg.piepercent)
+label <- paste(label, "%", sep="")
+
+pie(slice.reg, labels = label, radius = 1, col=c("blue","cyan","dodgerblue","skyblue"),main = "Frequency of Customers by Regions")
+
+ST_count_by_payment_mode <- ST %>% count(Payment)
+kable(ST_count_by_payment_mode, caption = "Frequency of Customers for each payment mode")
+
+bp <- barplot(ST_count_by_payment_mode$n, ylab = "Frequency of Customers", ylim = c(0,300), names.arg = ST_count_by_payment_mode$Payment, xlab = "Payment Mode", main = "Frequency of Customers for each payment mode", col = "blue")
+
+text(bp, 0, ST_count_by_payment_mode$n, pos = 3)
+
+slice.pay <- ST_count_by_payment_mode$n
+pay.piepercent <- 100*round(ST_count_by_payment_mode$n/sum(ST_count_by_payment_mode$n),2)
+label <- ST_count_by_payment_mode$Payment
+label <- paste(label, ",", sep="")
+label <- paste(label, pay.piepercent)
+label <- paste(label, "%", sep="")
+
+pie(slice.pay, labels = label, radius = 1, col=c("blue","skyblue"),main = "Frequency of Orders by Payment Mode")
+
+```
+ST
+<p style="color:blue">
+
+# Most customers are from the west, followed by the south, east then north.
+
+# More customers pay by credit as compared to paypal
+
+</p>
+
+<p style="color:red">**END: YOUR ANSWER**</p>
+
+
+### Q1.(b) Sales Transaction Analyses Dashboard 
+The manager would also like to have a dashboard to be able to visualize the sales `Amount` data better. 
+
+- i. First, generate the descriptive statistics for `Amount` in a table. The manager would like to include only these statistics: n (or number of observations), mean, sd, median, skew, kurtosis. (Discuss what these statistics tell you about the distribution of `Amount`. Is it normally distributed?)
+
+- ii. Plot the histogram, density plot and normal Q-Q plot for `Amount`. Then conduct the appropriate goodness of fit test to confirm if the variable is normally distributed. [Note: Typically you can choose which plot to plot that will enable you to make a better judgement]
+
+- iii. The manager is concerned about potential outliers in the data. Can you help to identify if any outliers for `Amount` exists? 
+
+- iv. The manager suspects that the sales `Amount` may differ for transactions involving `Book` versus `DVD`. Could you generate the table and chart for him to be able to compare the mean and standard deviations of `Amount` for books versus dvds? Describe what you can observe from the chart. 
+
+- v. Perform the outlier analyses separately for books and dvds. What observations can you make now? Would you remove any of the outliers or keep them? How would you handle these outliers?  
+
+<p style="color:red">**BEGIN: YOUR ANSWER**</p>
+```{r Q.1b, echo=TRUE}
+#i)
+
+ST_Amount <- ST$Amount
+
+stats <- describe(ST_Amount)
+
+required_stats <- stats[c("n", "mean", "sd", "median", "skew", "kurtosis")]
+
+required_stats
+
+#ii)
+
+hist(ST_Amount,main = "Sales Amount", ylim = c(0,250), labels = TRUE, xaxp = c(0,260,13), col = "cyan", xlab = "Amount")
+
+plot(density(ST_Amount), main = "Density plot for 'Amount")
+
+qqnorm(ST_Amount)
+qqline(ST_Amount, col = 2)
+
+shapiro.test(ST_Amount)
+
+# Since p<0.05, the probability of the available data is less than 5% given that the null hypothesis is true. There is evidence that the data is not normally distributed.
+
+#iii)
+ST_Amount
+
+boxplot(ST_Amount,
+        range = 1.5,
+        main = "Boxplot of 'Amount with range of 1.5", 
+        xlab = "Amount" , 
+        ylab = "Sales", 
+        horizontal = TRUE)
+
+# Based on the box plot, outliers for amount exists.
+
+#iv)
+ST_Product_Summary <- ST %>% group_by(Product) %>%
+  summarize(MeanAmount = mean(Amount), SDAmount = sd(Amount))
+
+kable(ST_Product_Summary)
+
+bar.1b4 <- as.matrix(ST_Product_Summary[,c(2:3)])
+col.1b4 <- c("pink", "plum")
+barplot(bar.1b4,
+        beside = TRUE,
+        col = col.1b4,
+        main = "Mean and Std Deviation of 'Amount' across Products",
+        cex.names = 0.9,
+        las = 1,
+        ylab = "Amount")
+legend("topright",
+       cex = 0.7,
+       fill = col.1b4,
+       ST_Product_Summary$Product)
+
+#v) 
+
+tab.books <- ST %>% filter(Product == "Book")
+tab.DVD <- ST %>% filter(Product == "DVD")
+
+par(mar=c(5,4,4,2))
+
+hist(tab.books$Amount,
+     xaxp = c(0,260, 13),
+     main = "Histogram for Books",
+     cex.axis = 0.8)
+
+hist(tab.DVD$Amount,
+     xaxp = c(15,25, 10),
+     main = "Histogram for DVD")
+
+# From the histograms, we can see that there are still two groups in the Books data but there isn't for DVD data. So we can conclude that there are no outliers for DVD data. In the case of books, there are quite a number of sales with higher sales amount. Therefore, we may wish to find out more before just discarding this data. A discussion with the bookstore manager reveals that higher sales amount is due to the sales of rare/collector item books that tend to cost more. . It might be interesting to examine if there is any difference between normal vs rare/collector item books. Hence to deal with "outlier" here, one way is to analyse normal books and rare/collector books separately (we could create another variable, type, to indicate the type of books). This is something that needs to be discussed with the manager.
+
+ST <- ST %>%  mutate(
+  Pdt_type = ifelse(
+    Amount>140 & Product == "Book",
+    "CollectorBook", Product
+  )
+)
+
+STno <- ST %>% filter (Amount<140)
+
+
+```
+
+<p style="color:blue">
+Type your answer here.
+</p>
+
+
+<p style="color:red">**END: YOUR ANSWER**</p>
+
+
+### Q1.(c) Checking Correlation
+The manager would like to check if the sales `Amount` for DVD has any correlation with `Time of the Day`.
+
+- i. Plot the appropriate chart and provide the statistical measure to help the manager assess this. 
+- ii. Type your interpretation for the manager in the space below. 
+
+<p style="color:red">**BEGIN: YOUR ANSWER**</p>
+
+```{r Q.1c, echo=TRUE}
+##Enter your codes here
+
+dvddata <- ST %>%  filter(Product == "DVD")
+time <- dvddata$'Time Of Day'
+plot(time,
+     dvddata$Amount,
+     main = "Scatter plot of Amount to Time of Day for DVD sales",
+     xlab = "Time of Day",
+     ylab = "Amount",
+     xaxt = "n")
+
+axis.POSIXct(1, at = seq(min(time), max(time), by = "hour"),
+             labels = format(seq(min(time), max(time), by = "hour"), "%H:%M"))
+
+cor(as.numeric(tab.DVD$'Time Of Day'), tab.DVD$Amount)
+
+corr.test(as.numeric(tab.DVD$'Time Of Day'), tab.DVD$Amount)
+
+```
+
+<p style="color:blue">
+Type your answer here.
+</p>
+
+<p style="color:red">**END: YOUR ANSWER**</p>
+
+
+### Q1.(d) Computing proportions and probability
+The manager would like to use the existing data to compute the following:
+
+- i. Proportion of `Book` sales transactions that have `Amount`greater than $60.
+- ii. Proportion of `DVD` sales transactions that are from the Web.
+
+Assume that we do not have this dataset that you are working with. Instead we are told the DVD sales Amount is normally distributed with a mean of \$20 and standard deviation of \$4. What is the probability of DVD sales amount being greater than $25? 
+
+Please type your answer below.
+
+<p style="color:red">**BEGIN: YOUR ANSWER**</p>
+
+```{r Q.1d, echo=TRUE}
+##Enter your codes here
+
+df.book <- ST %>% filter(Product == "Book")
+df.book60 <- df.book %>% filter(Amount>60)
+nrow(df.book60)/nrow(df.book)
+
+df.dvd <- ST %>% filter(Product == "DVD")
+df.dvdweb <- df.dvd%>% filter(Source=="Web")
+nrow(df.dvdweb)/nrow(df.dvd)
+
+pnorm(25, mean = 20, sd = 4, lower.tail = FALSE)
+
+```
+
+<p style="color:blue">
+Type your answer here.
+</p>
+
+<p style="color:red">**END: YOUR ANSWER**</p>
+
+
+- Dataset required: `CS.xlsx`
+
+The dataset contains historical records of coffee shop sales transactions. Each row represents a concert performed and the variables are as follows: 
+
+- `transaction_id`: Unique identifier for each transaction
+- `transaction_date`: Date of the transaction
+- `transaction_time`: Time of the transaction
+- `transaction_qty`: Quantity of product sold in the transaction
+- `store_id`: Identifier for the store location
+- `store_location`: Location of the store
+- `product_id`: Unique identifier for product 
+- `unit_price`: Unit price of the product
+- `product_category`: Category of the product
+- `product_type`: Type of product within the category
+- `product_detail`: Name of the product
+- `revenue`: Revenue from the transaction
+- `Month`: Month (Numerical) of the transaction
+- `Month-t`: Month of the transaction
+- `Weekday`: Day (Numerical) of week of the transaction
+- `Weekday-t`: Day of week of the transaction
+- `Hour`: Hour of the day of the transaction
+
+
+```{r q2-read-dataset, echo=FALSE}
+# import dataset into RStudio
+CS <- read_excel("CS.xlsx", 
+                 col_types = c("numeric", "date", "date", "numeric", "numeric", "text", "numeric", "numeric", "text", "text", "text", "numeric", "numeric", "text", "numeric", "text", "numeric"))
+
+```
+
+Assume you are the business analytics analyst for the chain of coffee shops and below are some tasks that have been assigned to you. Please analyse the data and present your findings. 
+
+
+**1 mark is awarded for successful knitting of your RMD to HTML** 
+
+### Q2.(a) Missing Data and Distribution for Revenue  (5 marks)
+Let's start by checking the data and getting it ready for further analyses.  
+
+- i. Is there any missing data in `Revenue`? Is so, please remove these observations and assign the remaining observations to a new dataframe `CS1`, and use `CS1` for the remaining questions below. (1 mark)
+- ii. Plot the histogram for `Revenue`, including values for each bar. Do you think the distribution is normal? Do you see any outliers? If so, can you have a look at these outliers and describe what type of transactions they are? (Hint: you can try to extract these outlier transactions into another dataframe `CSout`) (4 marks)
+
+
+
+<p style="color:red">**BEGIN: YOUR ANSWER**</p>
+
+```{r q2.(a), echo=TRUE}
+##Enter your codes here
+  
+#i) 
+
+missing_values <- colSums(is.na(CS))
+missing_values
+
+# There are missing values in CS
+
+CS1 <- CS %>% 
+  filter(!is.na(revenue))
+
+CS1
+
+#ii)
+
+kable(CS1$revenue)
+
+par(mar=c(5,4,4,2))
+
+hist(CS1$revenue,
+     main = "Histogram for Revenue",
+     labels=TRUE,
+     xlab = "Revenue",
+     ylim = c(0,150000),
+     xaxp = c(0,400,20))
+
+# The distribution is not normal as a large majority of transactions are below $20. It is a right skewed distribution, with a few outliers that cost more than $80. 
+
+CSOut <- CS1 %>% filter(revenue>350)
+CSOut
+
+# The transactions that are outliers are the civet cat coffee beans, where each transaction brought in $360 in revenue.
+
+
+CSMean <- CS1 %>%
+  mutate(revenue = ifelse(is.na(revenue), mean(revenue, na.rm = TRUE), revenue))
+
+# In the sales data, the data set contains highly variable revenue values, and the extremely high values for certain transactions such as the civet cat beans could be legitimate but flagged as outliers. 
+
+```
+<p style="color:blue">
+Type your answers  here. 
+</p>
+
+<p style="color:red">**END: YOUR ANSWER**</p>
+
+
+### Q2.(b)  Store Location Revenue Analyses Dashboard (8 marks)
+Let's analyse the revenue data by the store locations. 
+
+- i. Generate the descriptive statistics for `Revenue` in a table, including only these statistics: n (or number of transactions), mean, sd, min, max, skew, kurtosis. Interpret the skew and kurtosis results and briefly discuss whether the variable is normally distributed?) (3 marks)
+- ii. What is the number of transactions, mean revenue and total revenue generated for each store location? Create a table to show these statistics with the columns in the following order from left: n, mean revenue and total revenue. (2 marks)
+- iii. Plot a chart to display the average revenue by store location. Plot another chart to display the total revenue by location. Describe your findings (3 marks)
+
+<p style="color:red">**BEGIN: YOUR ANSWER**</p>
+
+```{r q2.(b), echo=TRUE}
+##Enter your codes here
+
+#i)
+
+required_stats <- CS1 %>%
+  group_by(store_location) %>%
+  summarise(
+    n = n(),        
+    mean = mean(revenue),  
+    sd = sd(revenue),    
+    min = min(revenue),  
+    max = max(revenue), 
+    skew = skew(revenue),  
+    kurtosis = kurtosi(revenue)  
+  )
+
+kable(required_stats, row.names = FALSE, caption = "Descriptive Statistics for 'Revenue' by Store Location")
+
+# For all 3 store locations, their skewness values are much greater than zero, indicating that the data is not symmetric and is positively skewed. The kurtosis values are extremely high where it is >3, indicating that it is leptokurtic, has heavy tails and many extreme values (outliers). The variable is not normally distributed.
+
+#ii) 
+
+q2biitable <- CS1 %>%
+  group_by(store_location) %>%
+  summarise(
+    n = n(),        
+    Mean_Revenue = mean(revenue),  
+    Total_Revenue = sum(revenue),    
+  )
+
+kable(q2biitable, row.names = FALSE, caption = "Table for Number of Transactions, Mean Revenue and Total Revenue by Store Location")
+
+#iii)
+
+q2biiitable1 <- CS1 %>%
+  group_by(store_location) %>%
+  summarise(
+     avg_revenue = mean(revenue)
+  )
+  
+q2biiitable1
+
+kable(q2biiitable1 , caption = "Average Revenue by Store Location")
+
+bp <- barplot(q2biiitable1$avg_revenue, 
+        xlab = "Store Location", 
+        ylab = "Average Revenue", 
+        main = "Average Revenue by Store Location", 
+        names.arg = q2biiitable1$store_location, 
+        col = "blue", 
+        ylim = c(0,6))
+
+text(x = bp, 
+     y = q2biiitable1$avg_revenue, 
+     label = round(q2biiitable1$avg_revenue, 2), 
+     pos = 3,  
+     cex = 0.8, 
+     col = "red") 
+
+q2biiitable2 <- CS1 %>%
+  group_by(store_location) %>%
+  summarise(
+     total_revenue = sum(revenue)
+  )
+  
+q2biiitable2
+
+kable(q2biiitable2 , caption = "Total Revenue by Store Location")
+
+reg.piepercent <- 100*round(q2biiitable2$total_revenue/sum(q2biiitable2$total_revenue),4)
+
+label <- paste(q2biiitable2$store_location, ": ", q2biiitable2$total_revenue, 
+               " (", reg.piepercent, "%)", sep = "")
+
+pie(q2biiitable2$total_revenue, 
+    labels = label, 
+    radius = 1, 
+    col=c("blue","cyan","dodgerblue"),
+    main = "Total Revenue by Store Location")
+
+# The average store location for Astoria, Hell's Kitchen and Lower Manhatten is $4.59, $4.66 and $4.81 respectively, with Lower Manhatten having the highest average revenue. However, Hell's Kitchen makes up the most total revenue of $236483.80 at 34.84% of revenue, followed by Astoria of $232243.90 at 33.24% and Lower Manhatten at $230052.20 at 32.92% respectively.
+
+``` 
+
+<p style="color:blue">
+Type your answers  here. 
+</p>
+
+<p style="color:red">**END: YOUR ANSWER**</p>
+
+### Q2.(c)  Store Location by Month Analyses Dashboard (5 marks)
+Let's drill down a bit more to analyse the revenue data by store location and month. 
+
+- i. Create a table showing the number of transactions, mean revenue and total revenue generated for each store location for each month. Ensure that the months are sorted in order of months (ie. Jan, Feb, Mar...). Round off to 2 decimal places for `revenue` columns if necessary. Describe any interesting observations from table. (3 marks)
+- iii. Plot a barplot to compare the total revenue for each store location across the different months visually. (2 marks)
+
+(Note: For extra practice, you can try to analyse the data by store location and weekday or other categorical variables that makes sense.)
+
+<p style="color:red">**BEGIN: YOUR ANSWER**</p>
+
+```{r q2.(c), echo=TRUE}
+##Enter your codes here
+
+is.ordered(CS1$`Month-t`) # Months are not ordered
+
+CS1$`Month-t` <- factor(CS1$`Month-t`, levels = c("Jan", "Feb", "Mar", "Apr", "May", "Jun"), ordered = TRUE)
+
+q2citable <- CS1 %>%
+  group_by(`Month-t`,store_location) %>%
+  summarise(
+    n = n(),        
+    Mean_Revenue = round(mean(revenue), 2),  
+    Total_Revenue = round(sum(revenue), 2),
+  )
+
+kable(q2citable, caption = "Monthly Revenue Summary by Store Locationn for each month")
+
+# Transactions, mean revenue and total revenue generated for every store location increases later into the year.
+
+#iii)
+
+x_labels <- paste(q2citable$store_location, "-", q2citable$`Month-t`)
+par(las = 2)
+
+bpq2ciii <- barplot(q2citable$Total_Revenue, 
+            xlab = "Store Location", 
+            ylab = "Total Revenue", 
+            main = "Total Revenue by Store Location for each month", 
+            names.arg = x_labels, 
+            col=c("blue","cyan","dodgerblue"), 
+            ylim = c(0,60000),
+            beside = TRUE,
+            cex.names = 0.5)
+
+text(x = bpq2ciii, 
+     y = q2citable$Total_Revenue, 
+     label = round(q2citable$Total_Revenue, 2),
+     pos = 3,
+     cex = 0.5, 
+     col = "red") 
+
+```
+
+<p style="color:blue">
+Type your answers  here. 
+</p>
+
+<p style="color:red">**END: YOUR ANSWER**</p>
+
+
+### Q2.(d)  Correlation Analyses Dashboard (4 marks)
+Let's explore the linear relationship between `transaction_qty` and `unit_price`.
+
+- i. First, we need to resolve the missing values in `transaction_qty`. Can you have a look at the data and think of a way to resolve the missing data? You can save the new dataset as `CS2` and use it for the next part (2dii). If you can't then you can simply remove the observations with missing `transaction_qty` and save as `CS2` for the next question. (1 mark)
+- ii. Plot a chart and compute the appropriate statistic to explore the linear relationship between `transaction_qty` and `unit_price`. Describe the strength, direction and significance of the linear relationship between the two variables. (3 marks)
+
+<p style="color:red">**BEGIN: YOUR ANSWER**</p>
+
+```{r q2.(e), echo=TRUE}
+##Enter your codes here
+
+# i)
+
+missing_summary <- CS %>%
+  summarise(missing_values = sum(is.na(transaction_qty)))
+
+print(missing_summary) # There is 1 missing value.
+
+mean_val <- mean(CS$transaction_qty, na.rm = TRUE)
+median_val <- median(CS$transaction_qty, na.rm = TRUE)
+summary_stats <- c(mean = mean_val, median = median_val)
+print(summary_stats)
+
+# A way to resolve the missing data is to use the median as a replacement for the missing data. The mean is higher than the median, which suggests that the data may be right-skewed. Therefore using the median will provide a more robust estimate.
+
+CS2 <-  CS
+
+CS2$transaction_qty[is.na(CS$transaction_qty)] <- median_val
+
+#ii)
+
+plot(CS2$transaction_qty,
+     CS2$unit_price,
+     main = "Scatter plot of Transaction Quantity and Unit Price",
+     xlab = "Transaction Quantity",
+     ylab = "Unit Price",
+     col = "blue",
+     pch = 19,
+     cex = 0.5)
+
+correlation_coefficient <- cor(CS2$transaction_qty, CS2$unit_price, use = "complete.obs")
+print(round(correlation_coefficient, 2))
+
+cor_test <- cor.test(CS2$transaction_qty, CS2$unit_price, use = "complete.obs")
+print(cor_test)
+
+# Based on Pearson's correlation coefficient of -0.12, it indicates a weak negative correlation between transaction quantity and unit price. 
+
+# The direction of the relatioship is negative as the correlation coefficient is a negative number. This indicates that when one variable increases (possibly unit price), the other will decrease slightly (possibly transaction quantity).
+
+# The p-value is 2.2e-16, which indicates that the correlation is statistically significant, as a p-value less than 0.05 is considered significant.
+          
+```
+
+<p style="color:blue">
+Type your answers  here. 
+</p>
+
+<p style="color:red">**END: YOUR ANSWER**</p>
+
+
+### Q2.(e)  Computing Proportions and Probabilities for Lower Manhattan Store (2 marks)
+For this dashboard, let's focus only on the Lower Manhattan Store data.  
+
+- i. What proportion of transactions exceeded the average revenue per transaction?  (1 mark)
+- ii. Assuming the revenue data is normally distributed, what is the probability of a transaction being more than $10?   (1 mark)
+
+
+(Note: For extra practice, you may try conducting a Pareto Analyses on the Revenue data.)
+
+Please type your answer below.
+
+<p style="color:red">**BEGIN: YOUR ANSWER**</p>
+
+```{r q2.(f), echo=TRUE}
+##Enter your codes here
+
+#i)
+
+lower_manhattan_data <- CS2 %>%
+  filter(store_location == "Lower Manhattan")
+
+  median_revenue <- median(lower_manhattan_data$revenue, na.rm = TRUE)
+  
+  median_revenue 
+  
+  lower_manhattan_data <- lower_manhattan_data %>%
+    mutate(revenue = ifelse(is.na(revenue), median_revenue, revenue))
+
+average_revenue_manhattan <- mean(lower_manhattan_data$revenue)
+
+average_revenue_manhattan 
+
+transactions_exceeding_average <- lower_manhattan_data %>%
+  filter(revenue > average_revenue_manhattan) %>%
+  nrow()
+
+transactions_exceeding_average
+
+total_transactions <- nrow(lower_manhattan_data)
+
+proportion_exceeding_average <- transactions_exceeding_average / total_transactions
+
+proportion_exceeding_average
+
+# Approximately 39.41% of transactions exceeded the average revenue per transaction for the Lower Manhattan score.
+
+#ii)
+
+transactions_exceeding_10 <- lower_manhattan_data %>% 
+  filter (revenue > 10)
+
+nrow(transactions_exceeding_10)/ total_transactions
+
+# The probability of a transaction being more than $10 is aproximately 3.73%.
+
+```
+
+<p style="color:blue">
+Type your answers  here. 
+</p>
+
+<p style="color:red">**END: YOUR ANSWER**</p>
+
+
+
